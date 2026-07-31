@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tic-Tac-Toe</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --border: #e2e2e2;
+    --accent: #2f6f4f;
+    --accent-bg: #e9f5ee;
+    --cell-bg: #ffffff;
+    --cell-hover: #f0f0f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.5rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  main {
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+  #status {
+    color: var(--muted);
+    margin: 0 0 1.25rem;
+    min-height: 1.4em;
+    font-size: 1rem;
+  }
+  #status.result {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    background: var(--cell-bg);
+    border: none;
+    border-radius: 6px;
+    font-size: 2.5rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cell:not(:disabled):hover {
+    background: var(--cell-hover);
+  }
+  .cell:disabled {
+    cursor: default;
+  }
+  #reset {
+    margin-top: 1.5rem;
+    padding: 0.6rem 1.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  #reset:hover {
+    opacity: 0.9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a;
+      --card: #202226;
+      --text: #ececec;
+      --muted: #a0a0a0;
+      --border: #34363a;
+      --accent: #6fcf9a;
+      --accent-bg: #1c2e24;
+      --cell-bg: #202226;
+      --cell-hover: #2a2c30;
+    }
+    #reset { color: #10231a; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tic-Tac-Toe</h1>
+  <p id="status"></p>
+  <div id="board"></div>
+  <button id="reset">New Game</button>
+</main>
+
+<script>
+  const WIN_LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6],
+  ];
+
+  let board = Array(9).fill(null);
+  let currentPlayer = "X";
+  let gameOver = false;
+
+  const boardEl = document.getElementById("board");
+  const statusEl = document.getElementById("status");
+  const resetEl = document.getElementById("reset");
+
+  function checkWinner() {
+    for (const [a, b, c] of WIN_LINES) {
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        return board[a];
+      }
+    }
+    return null;
+  }
+
+  function isTie() {
+    return board.every((cell) => cell !== null);
+  }
+
+  function handleCellClick(index) {
+    if (gameOver || board[index]) return;
+
+    board[index] = currentPlayer;
+
+    const winner = checkWinner();
+    if (winner) {
+      gameOver = true;
+      render();
+      statusEl.textContent = `${winner} wins!`;
+      statusEl.classList.add("result");
+      return;
+    }
+
+    if (isTie()) {
+      gameOver = true;
+      render();
+      statusEl.textContent = "It's a tie!";
+      statusEl.classList.add("result");
+      return;
+    }
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    render();
+  }
+
+  function render() {
+    boardEl.innerHTML = "";
+    board.forEach((mark, index) => {
+      const cell = document.createElement("button");
+      cell.className = "cell";
+      cell.textContent = mark ?? "";
+      cell.disabled = gameOver || !!mark;
+      cell.addEventListener("click", () => handleCellClick(index));
+      boardEl.appendChild(cell);
+    });
+    if (!gameOver) {
+      statusEl.classList.remove("result");
+      statusEl.textContent = `${currentPlayer}'s turn`;
+    }
+  }
+
+  function resetGame() {
+    board = Array(9).fill(null);
+    currentPlayer = "X";
+    gameOver = false;
+    render();
+  }
+
+  resetEl.addEventListener("click", resetGame);
+  render();
+</script>
+</body>
+</html>
