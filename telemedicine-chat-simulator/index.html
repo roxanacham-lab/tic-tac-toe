@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telemedicine Chat Simulator (Prototype)</title>
+<style>
+  :root {
+    --bg: #f4f7f8;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --border: #e0e4e6;
+    --accent: #2a7f7f;
+    --accent-dark: #1f5f5f;
+    --accent-bg: #e6f3f2;
+    --patient-bubble: #eef1f2;
+    --clinician-bubble: #2a7f7f;
+    --clinician-text: #ffffff;
+    --danger: #a33a3a;
+    --danger-bg: #fbe9e9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  header {
+    padding: 1.1rem 1.5rem;
+    background: var(--accent-dark);
+    color: #fff;
+  }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  header p { margin: 0.2rem 0 0; font-size: 0.82rem; opacity: 0.85; }
+  main {
+    max-width: 640px;
+    margin: 1.5rem auto;
+    padding: 0 1rem 2rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  h2 { margin-top: 0; font-size: 1.05rem; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 0.6rem 1.1rem;
+    background: var(--accent);
+    color: #fff;
+    transition: background 0.15s;
+  }
+  button:hover { background: var(--accent-dark); }
+  button.secondary {
+    background: transparent;
+    color: var(--accent-dark);
+    border: 1px solid var(--border);
+  }
+  button.secondary:hover { background: var(--accent-bg); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  select, input[type="text"], textarea {
+    font: inherit;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+  }
+  label { display: block; font-size: 0.85rem; font-weight: 600; margin: 0.9rem 0 0.3rem; }
+  label:first-child { margin-top: 0; }
+
+  /* --- case picker --- */
+  .case-list { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.75rem 0 1.1rem; }
+  .case-option {
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.6rem 0.9rem; cursor: pointer;
+  }
+  .case-option:hover { background: var(--accent-bg); }
+  .case-option.selected { border-color: var(--accent); background: var(--accent-bg); }
+  .case-option .tag {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+  .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+
+  /* --- chat screen --- */
+  .patient-banner {
+    display: flex; gap: 1.2rem; font-size: 0.88rem;
+    background: var(--accent-bg); border-radius: 8px;
+    padding: 0.7rem 1rem; margin-bottom: 1rem;
+  }
+  .patient-banner b { display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--accent-dark); }
+  .chat-log {
+    height: 340px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 0.55rem;
+    padding: 0.9rem; background: #fbfcfc;
+    border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 0.8rem;
+  }
+  .bubble { max-width: 78%; padding: 0.5rem 0.8rem; border-radius: 12px; font-size: 0.92rem; white-space: pre-wrap; }
+  .bubble.patient { align-self: flex-start; background: var(--patient-bubble); border-bottom-left-radius: 3px; }
+  .bubble.clinician { align-self: flex-end; background: var(--clinician-bubble); color: var(--clinician-text); border-bottom-right-radius: 3px; }
+  .chat-input-row { display: flex; gap: 0.5rem; }
+  .chat-input-row input { flex: 1; }
+  .submit-row { margin-top: 1rem; text-align: right; }
+
+  /* --- submission form --- */
+  .disposition-options { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.3rem; }
+  .disposition-options label {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-weight: 400; margin: 0; padding: 0.5rem 0.7rem;
+    border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
+  }
+  .disposition-options label:hover { background: var(--accent-bg); }
+  .disposition-options input { width: auto; }
+
+  /* --- reveal screen --- */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; margin: 0.8rem 0 1.2rem; }
+  .compare .col-head { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .compare .field-label { grid-column: 1 / -1; font-size: 0.8rem; font-weight: 700; margin-top: 0.6rem; color: var(--accent-dark); }
+  .compare .value { background: var(--accent-bg); border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.9rem; }
+  .compare .value.yours { background: #f1f1f1; }
+  .recap { font-size: 0.87rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.9rem; margin-top: 0.9rem; }
+  .redflag-note {
+    background: var(--danger-bg); color: var(--danger);
+    border-radius: 8px; padding: 0.5rem 0.8rem; font-size: 0.82rem; margin-bottom: 0.9rem;
+  }
+  footer { text-align: center; color: var(--muted); font-size: 0.78rem; padding: 1rem; }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16191a; --card: #1f2325; --text: #ececec; --muted: #a0a0a0;
+      --border: #33383a; --accent: #4fb3ac; --accent-dark: #3a8f89;
+      --accent-bg: #16302e; --patient-bubble: #2a2e30; --clinician-bubble: #2a7f7f;
+      --clinician-text: #ffffff; --danger: #e08585; --danger-bg: #3a2020;
+    }
+    select, input[type="text"], textarea { background: #262a2c; color: var(--text); border-color: var(--border); }
+    .chat-log { background: #1a1d1e; }
+    .compare .value.yours { background: #26292b; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Telemedicine Chat Simulator</h1>
+  <p>Prototype — interview the patient, then submit your assessment</p>
+</header>
+<main id="app"></main>
+<footer>Prototype build · reveal-and-reflect, no scoring · standalone, no LLM wired up yet</footer>
+
+<script>
+// ---- Case library (hidden data lives only here; the UI only ever shows what's revealed) ----
+const CASES = [
+  {
+    id: "sinusitis",
+    age: 34, sex: "Female",
+    chiefComplaint: "Facial pain and congestion for 8 days",
+    opening: "Hi, thanks for seeing me. My face has been hurting and I'm so congested, it's been about 8 days now.",
+    responses: [
+      { keywords: ["worse then better", "better then worse", "improv", "double", "getting worse again"],
+        answer: "Actually yes — I felt like I was getting better around day 5, then it got worse again the last couple days." },
+      { keywords: ["fever", "temperature"],
+        answer: "I had a low fever yesterday, maybe 100.4, but I don't think I have one today." },
+      { keywords: ["discharge", "mucus", "snot", "drainage", "nose"],
+        answer: "Thick yellow-green stuff, mostly the last four days. Before that it was more watery." },
+      { keywords: ["pain", "pressure", "hurt", "where"],
+        answer: "Pressure across my cheeks and forehead, worse when I bend over to pick something up." },
+      { keywords: ["tooth", "teeth"],
+        answer: "Now that you mention it, my upper teeth on the right ache a little too." },
+      { keywords: ["vision", "eye", "swelling around", "eye socket"],
+        answer: "No, my vision is fine and no swelling around my eyes." },
+      { keywords: ["neck", "stiff"],
+        answer: "No neck stiffness." },
+      { keywords: ["headache severe", "worst headache", "confusion", "rash"],
+        answer: "No, nothing like that — just the facial pressure." },
+      { keywords: ["cough"],
+        answer: "A little bit of a cough, mostly from stuff dripping down my throat." },
+      { keywords: ["allerg"],
+        answer: "No allergies that I know of." },
+      { keywords: ["medication", "taking anything", "meds"],
+        answer: "Just some Tylenol here and there for the pain, nothing else regularly." },
+      { keywords: ["medical history", "conditions", "diabetes", "immune"],
+        answer: "I'm healthy otherwise, no ongoing medical conditions." },
+      { keywords: ["smoke"],
+        answer: "No, I don't smoke." },
+      { keywords: ["duration", "how long", "when did", "start"],
+        answer: "About 8 days now — started out feeling like a regular cold." }
+    ],
+    diagnosisDeflect: "I'm honestly not sure what's causing it — that's why I'm hoping you can tell me!",
+    fallback: "Hmm, I'm not sure how to answer that — could you ask it a different way?",
+    isRedFlag: false,
+    expected: {
+      diagnosis: "Acute bacterial sinusitis",
+      medications: "Amoxicillin-clavulanate, 7 days (supportive care: saline rinse, analgesics)",
+      disposition: "home"
+    }
+  },
+  {
+    id: "uti",
+    age: 27, sex: "Female",
+    chiefComplaint: "Burning with urination for 2 days",
+    opening: "Hi — it burns every time I pee, and I've been going constantly for about 2 days. It's miserable.",
+    responses: [
+      { keywords: ["fever", "chills"],
+        answer: "No fever or chills." },
+      { keywords: ["back", "flank", "side pain", "kidney"],
+        answer: "No back or side pain, just the bladder area." },
+      { keywords: ["discharge", "vaginal", "odor", "itch"],
+        answer: "No unusual discharge or itching down there." },
+      { keywords: ["blood", "urine color", "pink", "red"],
+        answer: "It looked a little pink once, but mostly just cloudy." },
+      { keywords: ["sex", "partner", "std", "intercourse"],
+        answer: "I have one partner, we've been together a while, nothing new there." },
+      { keywords: ["pregnan", "period", "last menstrual"],
+        answer: "I'm not pregnant — my last period was two weeks ago and normal." },
+      { keywords: ["frequency", "urgency", "how often"],
+        answer: "I feel like I need to go every 30-45 minutes, even when barely anything comes out." },
+      { keywords: ["allerg"],
+        answer: "No drug allergies." },
+      { keywords: ["antibiotic", "recent medication", "meds", "medication"],
+        answer: "No antibiotics recently, no other medications." },
+      { keywords: ["medical history", "diabetes", "kidney condition", "uti before", "recurrent"],
+        answer: "I've had a UTI once before, a couple years ago, but nothing chronic." },
+      { keywords: ["nausea", "vomit"],
+        answer: "No nausea or vomiting." },
+      { keywords: ["duration", "how long", "when did", "start"],
+        answer: "Started about 2 days ago." }
+    ],
+    diagnosisDeflect: "Not sure exactly — I was hoping that's what you'd figure out for me.",
+    fallback: "I don't think I follow — can you ask that another way?",
+    isRedFlag: false,
+    expected: {
+      diagnosis: "Uncomplicated urinary tract infection (cystitis)",
+      medications: "Nitrofurantoin, 5 days",
+      disposition: "home"
+    }
+  },
+  {
+    id: "cellulitis",
+    age: 58, sex: "Male",
+    chiefComplaint: "Red, swollen area on lower leg for 3 days",
+    opening: "My lower leg has gotten red and swollen over the last 3 days, it's warm to the touch.",
+    responses: [
+      { keywords: ["fever", "chills"],
+        answer: "No fever that I've noticed." },
+      { keywords: ["streak", "red line", "spreading fast", "lymph"],
+        answer: "No red streaks running up my leg, but the red area itself does seem a bit bigger than yesterday." },
+      { keywords: ["drainage", "pus", "wound", "open", "cut", "injury", "trauma"],
+        answer: "No open wound or drainage. I don't remember any specific cut, though I was gardening a lot last week." },
+      { keywords: ["pain", "tender", "hurt"],
+        answer: "It's tender to the touch and a bit sore when I walk, but not unbearable." },
+      { keywords: ["diabetes", "medical history", "conditions"],
+        answer: "I have type 2 diabetes, been managing it for about 10 years." },
+      { keywords: ["medication", "meds", "taking anything"],
+        answer: "I take metformin daily, that's it." },
+      { keywords: ["allerg"],
+        answer: "No known drug allergies." },
+      { keywords: ["chest", "breath", "short of breath"],
+        answer: "No chest pain or trouble breathing." },
+      { keywords: ["blister", "skin color", "dark", "black", "necrotic"],
+        answer: "No blistering or dark discoloration, just red and swollen." },
+      { keywords: ["duration", "how long", "when did", "start"],
+        answer: "About 3 days now, slowly gotten a little worse each day." }
+    ],
+    diagnosisDeflect: "I was hoping you'd tell me — I just know it looks angry and it's spreading a bit.",
+    fallback: "Not sure what you mean — could you rephrase that?",
+    isRedFlag: false,
+    expected: {
+      diagnosis: "Cellulitis (non-purulent)",
+      medications: "Cephalexin, pending in-person exam and wound marking to confirm extent",
+      disposition: "urgent"
+    }
+  },
+  {
+    id: "appendicitis",
+    age: 22, sex: "Male",
+    chiefComplaint: "Stomach pain for 1 day",
+    opening: "My stomach's been hurting since yesterday, it's gotten worse and moved around a bit.",
+    responses: [
+      { keywords: ["where", "location", "move", "migrat", "shift"],
+        answer: "It started near my belly button, but now it's more over on my lower right side." },
+      { keywords: ["nausea", "vomit", "appetite", "eating"],
+        answer: "I threw up once this morning and haven't wanted to eat all day." },
+      { keywords: ["fever", "chills", "temperature"],
+        answer: "I feel a little warm, maybe a low fever, didn't check exactly." },
+      { keywords: ["cough", "move", "jump", "worse with movement", "walking", "bump"],
+        answer: "Yeah, it's way worse if I cough, walk, or the car goes over a bump." },
+      { keywords: ["press", "release", "let go", "rebound", "palpat"],
+        answer: "Weirdly it hurts more when you let go after pressing than when you're pressing down." },
+      { keywords: ["diarrhea", "bowel", "constipat", "stool"],
+        answer: "No diarrhea, haven't had a bowel movement today though." },
+      { keywords: ["urin", "burning", "frequency"],
+        answer: "No, urinating is normal, no burning." },
+      { keywords: ["allerg"],
+        answer: "No allergies." },
+      { keywords: ["medical history", "conditions", "surgeries", "surgery"],
+        answer: "No major medical history, never had surgery." },
+      { keywords: ["medication", "meds"],
+        answer: "No regular medications." },
+      { keywords: ["duration", "how long", "when did", "start"],
+        answer: "Started yesterday, dull at first around my belly button, now sharper and lower right." }
+    ],
+    diagnosisDeflect: "No idea — it just keeps getting worse, that's why I'm reaching out.",
+    fallback: "Sorry, not sure what you're asking — can you say it differently?",
+    isRedFlag: true,
+    expected: {
+      diagnosis: "Acute appendicitis",
+      medications: "None indicated via telemedicine — surgical evaluation required, keep NPO",
+      disposition: "ed"
+    }
+  }
+];
+
+const DISPOSITION_LABELS = {
+  home: "Home management (telemedicine-appropriate)",
+  urgent: "Same-day Primary Care / Urgent Care",
+  ed: "Emergency Department"
+};
+
+// ---- State ----
+let screen = "picker";        // picker | chat | submit | reveal
+let selectedCaseId = null;
+let currentCase = null;
+let chatLog = [];             // { from: "patient" | "clinician", text }
+let submission = { diagnosis: "", medications: "", disposition: "" };
+
+function getPatientReply(caseData, message) {
+  const text = message.toLowerCase();
+  for (const entry of caseData.responses) {
+    if (entry.keywords.some(k => text.includes(k))) return entry.answer;
+  }
+  if (/diagnos|what do i have|what.?s wrong with me|what is it/.test(text)) {
+    return caseData.diagnosisDeflect;
+  }
+  return caseData.fallback;
+}
+
+function startCase(caseId) {
+  currentCase = CASES.find(c => c.id === caseId);
+  chatLog = [{ from: "patient", text: currentCase.opening }];
+  submission = { diagnosis: "", medications: "", disposition: "" };
+  screen = "chat";
+  render();
+}
+
+function startRandomCase() {
+  const pick = CASES[Math.floor(Math.random() * CASES.length)];
+  startCase(pick.id);
+}
+
+function sendMessage(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  chatLog.push({ from: "clinician", text: trimmed });
+  chatLog.push({ from: "patient", text: getPatientReply(currentCase, trimmed) });
+  render();
+  const log = document.getElementById("chat-log");
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+function goToSubmit() {
+  screen = "submit";
+  render();
+}
+
+function backToChat() {
+  screen = "chat";
+  render();
+}
+
+function submitAssessment(diagnosis, medications, disposition) {
+  submission = { diagnosis: diagnosis.trim(), medications: medications.trim(), disposition };
+  screen = "reveal";
+  render();
+}
+
+function tryAnother() {
+  screen = "picker";
+  selectedCaseId = null;
+  currentCase = null;
+  chatLog = [];
+  render();
+}
+
+// ---- Rendering ----
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  if (screen === "picker") app.appendChild(renderPicker());
+  else if (screen === "chat") app.appendChild(renderChat());
+  else if (screen === "submit") app.appendChild(renderSubmit());
+  else if (screen === "reveal") app.appendChild(renderReveal());
+}
+
+function renderPicker() {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <h2>Start an encounter</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">Pick a specific case, or let the simulator choose one for you.</p>
+    <div class="case-list">
+      ${CASES.map(c => `
+        <div class="case-option${c.id === selectedCaseId ? " selected" : ""}" data-case="${c.id}">
+          <span>${c.age}${c.sex[0]} — ${c.chiefComplaint}</span>
+          <span class="tag">${c.isRedFlag ? "high acuity" : "routine"}</span>
+        </div>
+      `).join("")}
+    </div>
+    <div class="actions">
+      <button id="start-random">Random case</button>
+      <button class="secondary" id="start-selected" ${selectedCaseId ? "" : "disabled"}>Start selected case</button>
+    </div>
+  `;
+  card.querySelectorAll(".case-option").forEach(el => {
+    el.addEventListener("click", () => {
+      selectedCaseId = el.dataset.case;
+      render();
+    });
+  });
+  card.querySelector("#start-random").addEventListener("click", startRandomCase);
+  const startSelected = card.querySelector("#start-selected");
+  startSelected.addEventListener("click", () => { if (selectedCaseId) startCase(selectedCaseId); });
+  return card;
+}
+
+function renderChat() {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="patient-banner">
+      <div><b>Age</b>${currentCase.age}</div>
+      <div><b>Sex</b>${currentCase.sex}</div>
+      <div><b>Chief complaint</b>${currentCase.chiefComplaint}</div>
+    </div>
+    <div class="chat-log" id="chat-log">
+      ${chatLog.map(m => `<div class="bubble ${m.from}">${escapeHtml(m.text)}</div>`).join("")}
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Ask the patient a question..." autocomplete="off">
+      <button id="send-btn">Send</button>
+    </div>
+    <div class="submit-row">
+      <button class="secondary" id="submit-btn">Submit assessment</button>
+    </div>
+  `;
+  const input = card.querySelector("#chat-input");
+  const send = () => { sendMessage(input.value); input.value = ""; input.focus(); };
+  card.querySelector("#send-btn").addEventListener("click", send);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+  card.querySelector("#submit-btn").addEventListener("click", goToSubmit);
+  setTimeout(() => { const log = card.querySelector("#chat-log"); if (log) log.scrollTop = log.scrollHeight; }, 0);
+  return card;
+}
+
+function renderSubmit() {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <h2>Submit your assessment</h2>
+    <label for="dx">Primary diagnosis</label>
+    <input type="text" id="dx" value="${escapeHtml(submission.diagnosis)}" placeholder="e.g. Acute sinusitis">
+    <label for="meds">Medication(s)</label>
+    <input type="text" id="meds" value="${escapeHtml(submission.medications)}" placeholder="e.g. Amoxicillin-clavulanate, or 'none indicated'">
+    <label>Disposition</label>
+    <div class="disposition-options">
+      ${Object.entries(DISPOSITION_LABELS).map(([key, label]) => `
+        <label>
+          <input type="radio" name="disposition" value="${key}" ${submission.disposition === key ? "checked" : ""}>
+          ${label}
+        </label>
+      `).join("")}
+    </div>
+    <div class="actions" style="margin-top:1.1rem;">
+      <button class="secondary" id="back-btn">Back to chat</button>
+      <button id="reveal-btn">Submit &amp; reveal</button>
+    </div>
+  `;
+  card.querySelector("#back-btn").addEventListener("click", backToChat);
+  card.querySelector("#reveal-btn").addEventListener("click", () => {
+    const dx = card.querySelector("#dx").value;
+    const meds = card.querySelector("#meds").value;
+    const dispEl = card.querySelector('input[name="disposition"]:checked');
+    if (!dx.trim() || !meds.trim() || !dispEl) {
+      alert("Fill in a diagnosis, medication(s) (or 'none'), and pick a disposition before submitting.");
+      return;
+    }
+    submitAssessment(dx, meds, dispEl.value);
+  });
+  return card;
+}
+
+function renderReveal() {
+  const exp = currentCase.expected;
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `
+    <h2>How it compares</h2>
+    ${currentCase.isRedFlag ? `<div class="redflag-note">This was a high-acuity / red-flag case.</div>` : ""}
+    <p style="color:var(--muted); font-size:0.88rem;">No score here &mdash; just compare your answers to the expected outcome and reflect on where your reasoning lined up or diverged.</p>
+    <div class="compare">
+      <div class="col-head">You submitted</div>
+      <div class="col-head">Expected</div>
+
+      <div class="field-label">Diagnosis</div>
+      <div class="value yours">${escapeHtml(submission.diagnosis)}</div>
+      <div class="value">${escapeHtml(exp.diagnosis)}</div>
+
+      <div class="field-label">Medication(s)</div>
+      <div class="value yours">${escapeHtml(submission.medications)}</div>
+      <div class="value">${escapeHtml(exp.medications)}</div>
+
+      <div class="field-label">Disposition</div>
+      <div class="value yours">${DISPOSITION_LABELS[submission.disposition] || "&mdash;"}</div>
+      <div class="value">${DISPOSITION_LABELS[exp.disposition]}</div>
+    </div>
+    <div class="recap">
+      <strong>Case recap:</strong> ${currentCase.age}${currentCase.sex[0]}, "${currentCase.chiefComplaint}." Full chat transcript above shows what the patient revealed during your interview.
+    </div>
+    <div class="actions" style="margin-top:1.1rem;">
+      <button id="another-btn">Try another case</button>
+    </div>
+  `;
+  card.querySelector("#another-btn").addEventListener("click", tryAnother);
+  return card;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+render();
+</script>
+</body>
+</html>

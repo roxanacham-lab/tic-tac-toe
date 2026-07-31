@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Problem Brief — AI Telemedicine Chat Simulator</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --border: #e2e2e2;
+    --accent: #2f6f4f;
+    --accent-bg: #e9f5ee;
+    --guess: #8a5a00;
+    --guess-bg: #fdf3e0;
+    --fact: #1d5a9e;
+    --fact-bg: #e8f1fb;
+    --risk: #a33a3a;
+    --risk-bg: #fbe9e9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.5rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  main {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.7rem;
+    margin-bottom: 0.25rem;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-top: 0;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+  }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1.25rem;
+  }
+  h2 {
+    font-size: 1.05rem;
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.01em;
+  }
+  h2 .num {
+    color: var(--muted);
+    font-weight: 400;
+    margin-right: 0.4rem;
+  }
+  h3 { font-size: 0.95rem; margin: 0.9rem 0 0.4rem; }
+  p { margin: 0.5rem 0; }
+  ul, ol { margin: 0.5rem 0; padding-left: 1.3rem; }
+  li { margin-bottom: 0.35rem; }
+  .tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+  }
+  .tag.fact { color: var(--fact); background: var(--fact-bg); }
+  .tag.guess { color: var(--guess); background: var(--guess-bg); }
+  .tag.risk { color: var(--risk); background: var(--risk-bg); }
+  .row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .label { flex: 0 0 auto; min-width: 68px; }
+  .row .content { flex: 1; }
+  .direction {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 0.75rem;
+    background: #fcfcfc;
+  }
+  .direction:last-child { margin-bottom: 0; }
+  .direction h3 {
+    margin: 0 0 0.3rem 0;
+    font-size: 0.98rem;
+    color: var(--accent);
+  }
+  .open-q {
+    background: var(--accent-bg);
+    border-radius: 8px;
+    padding: 0.15rem 1.1rem;
+  }
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  .chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.5rem 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chip-list li {
+    margin: 0;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.85rem;
+  }
+  .chip-list.redflag li {
+    background: var(--risk-bg);
+    color: var(--risk);
+  }
+  code {
+    background: #f0f0f0;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-top: 2rem;
+  }
+  @media (max-width: 600px) {
+    .grid2 { grid-template-columns: 1fr; }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a;
+      --card: #202226;
+      --text: #ececec;
+      --muted: #a0a0a0;
+      --border: #34363a;
+      --accent: #6fcf9a;
+      --accent-bg: #1c2e24;
+      --guess: #e0b25a;
+      --guess-bg: #2e2617;
+      --fact: #7db3ea;
+      --fact-bg: #182634;
+      --risk: #e08585;
+      --risk-bg: #3a2020;
+    }
+    .direction { background: #1b1c1f; }
+    code { background: #2a2b2e; color: #ececec; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Problem Brief: AI Telemedicine Chat Simulator</h1>
+  <p class="subtitle">Source: "AI Telemedicine Chat Simulator" product brief, provided 2026-07-31 · <span class="tag fact">fact</span> = stated directly in the source · <span class="tag guess">guess</span> = inferred, not stated</p>
+
+  <section>
+    <h2><span class="num">1</span>Problem</h2>
+    <p><span class="tag fact">fact</span> Medical education is built around in-person encounters. Chat-based, asynchronous telemedicine requires a different skill set — history-taking and disposition decisions using written communication alone — and clinicians currently have no realistic, safe environment to practice that specific skill before doing it on real patients.</p>
+    <p><span class="tag guess">guess</span> The underlying risk being managed isn't "clinicians are bad at telemedicine" — it's that the <em>first</em> time most clinicians practice chat-only triage is with a live patient, where a missed red flag (e.g., appendicitis, PE, meningitis) has real consequences. A simulator converts that first-rep risk into a rehearsable one.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>Affected user</h2>
+    <div class="row"><div class="label"><span class="tag fact">fact</span></div><div class="content">Clinicians who conduct or are training to conduct chat-based virtual urgent care encounters.</div></div>
+    <div class="row"><div class="label"><span class="tag guess">guess</span></div><div class="content">No specific seniority/role is named — the brief says "clinicians" throughout without distinguishing physicians, NPs, PAs, residents, or medical students. Likely a mixed audience, but the target segment (e.g., new telehealth hires vs. established clinicians vs. trainees) isn't pinned down.</div></div>
+    <div class="row"><div class="label"><span class="tag guess">guess</span></div><div class="content">Secondary user, implied but unnamed: whoever authors/curates the 50–100 case library and validates its clinical accuracy (a medical educator, clinical lead, or content reviewer).</div></div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>Current workaround</h2>
+    <p><span class="tag guess">guess</span> Not stated in the source. By inference from the problem statement ("traditional medical education focuses heavily on in-person encounters"), the closest existing substitutes are likely in-person standardized-patient / OSCE-style simulations, generic clinical case study review, or simply learning telemedicine triage on the job with real patients — none of which are chat-native.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>Evidence</h2>
+    <ul>
+      <li><span class="tag fact">fact</span> The brief itself is the only evidence supplied — it's a stated problem and a fully worked-out feature spec (UX flow, hidden data schema, disposition taxonomy, clinical scope, MVP cut, future roadmap), not a report of an observed failure or a data-backed gap.</li>
+      <li><span class="tag guess">guess</span> No user research, adoption data, incident reports, or clinician quotes are cited. There's no evidence yet that clinicians have asked for this specific tool, only that the authors believe the training gap exists.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>Facts vs. assumptions</h2>
+    <h3>Facts (stated in the brief)</h3>
+    <ul>
+      <li>Flow: clinician picks a case (random or specific) → sees only age, sex, chief complaint → free-text interviews the AI patient → submits diagnosis, medication(s), disposition → gets immediate feedback against the expected outcome.</li>
+      <li>The AI patient answers only what's realistically knowable and only when appropriately asked; it must never reveal the diagnosis and must stay in character throughout.</li>
+      <li>Each case carries hidden structured data: final diagnosis, complete history, pertinent positives/negatives, medical history, medications, allergies, expected diagnosis, recommended medication(s), and expected disposition.</li>
+      <li>Disposition is a 3-way taxonomy: home management (telemedicine-appropriate), same-day primary/urgent care, or Emergency Department.</li>
+      <li>Clinical scope names 20 common presentation categories (URI, sinusitis, pharyngitis, flu/COVID, cough, conjunctivitis, UTI, vaginal complaints, GI/N-V-D, rash, cellulitis, contact dermatitis, bites, MSK pain, low back pain, headache, migraine, medication refills, minor skin conditions) plus explicit higher-acuity red-flag cases (appendicitis, PE, meningitis, ectopic pregnancy, stroke, "other").</li>
+      <li>MVP scope: 50–100 AI-generated cases, random case selection, free-text interview, AI patient responses, structured submission (dx/meds/disposition), immediate comparative feedback.</li>
+      <li>Named future enhancements: difficulty levels, case randomization/variations, clinical-reasoning feedback, question-based scoring, communication-quality assessment, leaderboards, specialty modules, CE/competency-assessment mode.</li>
+    </ul>
+    <h3>Assumptions (not stated, worth confirming)</h3>
+    <ul>
+      <li>Whether the "AI patient" is a live LLM improvising in-character from the hidden case data per session, or a more constrained/scripted dialogue tree — the brief describes the behavior contract, not the implementation.</li>
+      <li>How the 50–100 cases get authored and clinically validated — "AI-generated" is stated, but who reviews them for medical accuracy (and how errors get caught) isn't addressed.</li>
+      <li>What counts as a "correct" answer for grading — exact diagnosis match, category-level match, or clinician-judged partial credit for medication and disposition — is left to feedback design.</li>
+      <li>No target platform, tech stack, or delivery context (standalone web app, LMS integration, mobile) is specified.</li>
+      <li>No mention of data handling/compliance — likely low-risk since patients are simulated, but not addressed one way or the other.</li>
+      <li>No stated volume/usage target (how many clinicians, how often used) to size the MVP against.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span>Open questions</h2>
+    <div class="open-q">
+      <ol>
+        <li><s>Who is the primary audience for v1 — trainees/residents building skills, or practicing clinicians onboarding to a telehealth role?</s> <strong>Resolved — see Decisions below.</strong></li>
+        <li><s>Is the AI patient a real-time LLM conditioned on the hidden case JSON, or a pre-scripted/branching response set?</s> <strong>Resolved — see Decisions below.</strong></li>
+        <li><s>Who authors and clinically validates the case library, and what's the review process for the red-flag (high-acuity) cases specifically?</s> <strong>Resolved — see Decisions below.</strong></li>
+        <li><s>What does "immediate feedback" actually grade — exact-match fields, categories, or something closer to a rubric?</s> <strong>Resolved — see Decisions below.</strong></li>
+        <li><s>Is there a target platform or integration point (standalone tool, LMS, telehealth vendor onboarding)?</s> <strong>Resolved — see Decisions below.</strong></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span>Decisions</h2>
+    <div class="direction">
+      <h3>Audience: practicing clinicians</h3>
+      <p>v1 targets already-licensed clinicians onboarding to or working in a telehealth/virtual urgent care role — not medical students or residents. Design the tone, case difficulty, and UI for someone who already knows clinical medicine but is new to doing it in a chat-only format.</p>
+    </div>
+    <div class="direction">
+      <h3>AI patient: hybrid</h3>
+      <p>The patient is LLM-driven for natural free-text conversation, but guardrails/scripted constraints enforce the two hard rules: only reveal information that's realistically knowable and appropriately asked for, and never leak the diagnosis. The hidden case JSON becomes the source of truth the LLM is constrained against, not just a prompt suggestion.</p>
+    </div>
+    <div class="direction">
+      <h3>Case authoring: AI-drafted, SME-reviewed</h3>
+      <p>Cases are generated first, then reviewed by a clinical subject-matter expert before entering the library — this applies to all cases, and matters most for the red-flag/high-acuity ones where an inaccurate case could teach the wrong lesson.</p>
+    </div>
+    <div class="direction">
+      <h3>No grading — reveal-and-reflect instead</h3>
+      <p>This is explicitly <strong>not</strong> a scored quiz. Drop exact-match/partial-credit grading entirely. At submission, show the clinician the case's actual expected diagnosis, medication(s), and disposition alongside what they submitted, so they can self-assess where their reasoning diverged. Feedback is a reveal for reflection, not a pass/fail judgment.</p>
+    </div>
+    <div class="direction">
+      <h3>Platform: standalone web app</h3>
+      <p>No LMS integration, no telehealth vendor onboarding hooks. A single self-contained page — case picker, chat UI, submission form, reveal-and-reflect screen — calling an LLM API directly. Chosen as the easiest path to a working prototype; broader integration (LMS, org rostering, usage tracking) is deferred, not ruled out, for later.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span>Recommended prototype directions for Day 2</h2>
+    <div class="direction">
+      <h3>1. Single-case, scripted-response walkthrough</h3>
+      <p>Build the full click-through loop — case card, chat UI, submission form, feedback screen — for exactly one hand-written case, with the "AI patient" driven by simple keyword-matched canned responses (no live LLM yet). Cheapest way to validate the UX shape and the feedback-comparison logic before investing in content volume or model integration.</p>
+    </div>
+    <div class="direction">
+      <h3>2. LLM-in-character stress test</h3>
+      <p>Take 3–5 cases (including at least one red-flag case) and wire the chat to a real LLM prompted with the hidden case data as a system-level constraint. Focus the prototype purely on the highest-risk unknown: can the model reliably answer only what's asked, stay in character, and never leak the diagnosis under adversarial or leading questioning?</p>
+    </div>
+    <div class="direction">
+      <h3>3. Case-authoring pipeline first</h3>
+      <p>Before building any UI, design the structured case schema and produce/validate a small batch (10–15) of cases spanning both routine and red-flag categories, with a clinician review pass. The MVP's biggest bottleneck is likely producing 50–100 clinically sound cases with correctly hidden data, not the chat interface — this direction de-risks that first.</p>
+    </div>
+  </section>
+
+  <footer>Generated via product-problem-brief skill · 2026-07-31</footer>
+</main>
+</body>
+</html>
