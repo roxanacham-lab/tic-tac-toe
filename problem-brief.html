@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Problem Brief — Tic-Tac-Toe v1</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --border: #e2e2e2;
+    --accent: #2f6f4f;
+    --accent-bg: #e9f5ee;
+    --guess: #8a5a00;
+    --guess-bg: #fdf3e0;
+    --fact: #1d5a9e;
+    --fact-bg: #e8f1fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.5rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  main {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.7rem;
+    margin-bottom: 0.25rem;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-top: 0;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+  }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1.25rem;
+  }
+  h2 {
+    font-size: 1.05rem;
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+    letter-spacing: 0.01em;
+  }
+  h2 .num {
+    color: var(--muted);
+    font-weight: 400;
+    margin-right: 0.4rem;
+  }
+  p { margin: 0.5rem 0; }
+  ul, ol { margin: 0.5rem 0; padding-left: 1.3rem; }
+  li { margin-bottom: 0.35rem; }
+  .tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+  }
+  .tag.fact { color: var(--fact); background: var(--fact-bg); }
+  .tag.guess { color: var(--guess); background: var(--guess-bg); }
+  .row {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .label {
+    flex: 0 0 auto;
+    min-width: 68px;
+  }
+  .row .content { flex: 1; }
+  .direction {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 0.75rem;
+    background: #fcfcfc;
+  }
+  .direction:last-child { margin-bottom: 0; }
+  .direction h3 {
+    margin: 0 0 0.3rem 0;
+    font-size: 0.98rem;
+    color: var(--accent);
+  }
+  .open-q {
+    background: var(--accent-bg);
+    border-radius: 8px;
+    padding: 0.15rem 1.1rem;
+  }
+  code {
+    background: #f0f0f0;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-top: 2rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a;
+      --card: #202226;
+      --text: #ececec;
+      --muted: #a0a0a0;
+      --border: #34363a;
+      --accent: #6fcf9a;
+      --accent-bg: #1c2e24;
+      --guess: #e0b25a;
+      --guess-bg: #2e2617;
+      --fact: #7db3ea;
+      --fact-bg: #182634;
+    }
+    .direction { background: #1b1c1f; }
+    code { background: #2a2b2e; color: #ececec; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Problem Brief: Single-Player Tic-Tac-Toe (v1)</h1>
+  <p class="subtitle">Source: v1 project spec, provided 2026-07-31 · <span class="tag fact">fact</span> = stated directly in the source · <span class="tag guess">guess</span> = inferred, not stated</p>
+
+  <section>
+    <h2><span class="num">1</span>Problem</h2>
+    <p><span class="tag fact">fact</span> There is no tic-tac-toe game yet — this is a net-new build, not a fix to an existing one.</p>
+    <p><span class="tag guess">guess</span> The real driver isn't "people need a tic-tac-toe game." This repo's branch strategy (documented in <code>CLAUDE.md</code>) splits into a <code>code</code> branch (code-first) and a <code>spec</code> branch (design-first), both built from the same product brief. That strongly suggests this brief exists as a <strong>shared control artifact</strong> — a small, fully-specified problem used to compare two different build workflows against each other, rather than a product need in its own right.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>Affected user</h2>
+    <div class="row"><div class="label"><span class="tag fact">fact</span></div><div class="content">End player: a single person playing casually in a browser, going first as X against a computer O.</div></div>
+    <div class="row"><div class="label"><span class="tag guess">guess</span></div><div class="content">Secondary "user": whoever is comparing the <code>code</code> vs <code>spec</code> branches — likely you, evaluating which workflow produces a better or faster result from the same brief.</div></div>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>Current workaround</h2>
+    <p><span class="tag fact">fact</span> None — no existing game, script, or tool covers this today. The spec is being built from a blank repo.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>Evidence</h2>
+    <ul>
+      <li><span class="tag fact">fact</span> The spec itself is the evidence — it's unusually thorough for a "v1": 8 explicit done-criteria, 6 named edge cases (including reasoning for why simultaneous wins can't occur), and an explicit out-of-scope list. That level of detail is evidence the scope has already been deliberated, not just brainstormed.</li>
+      <li><span class="tag guess">guess</span> No user research, analytics, or external evidence was supplied — this brief is spec-derived, not observation-derived.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>Facts vs. assumptions</h2>
+    <h3 style="margin-bottom:0.4rem;">Facts (stated in the spec)</h3>
+    <ul>
+      <li>Browser-based, HTML/JS/CSS, single-player. Player is always X and always goes first; computer is O.</li>
+      <li>Computer replies automatically after a 300–500ms delay; v1 AI is a random valid move (no difficulty logic).</li>
+      <li>Win detection must cover all 8 lines (3 rows, 3 columns, 2 diagonals) for either player.</li>
+      <li>Tie is detected only after confirming no win — win check must run before tie check, since a full board can also be a winning board.</li>
+      <li>Game locks all input once there's a winner or a tie, until "New Game"/"Reset" is pressed.</li>
+      <li>Result is shown as one of three explicit messages: "You win!", "Computer wins!", "It's a tie!".</li>
+      <li>Clicks are ignored (not errored) on filled cells, after game-over, and during the computer's turn.</li>
+      <li>Out of scope for v1: minimax/unbeatable AI, score tracking, choosing X/O, two-player mode, animation/sound.</li>
+    </ul>
+    <h3 style="margin-bottom:0.4rem;">Assumptions (not stated, worth confirming)</h3>
+    <ul>
+      <li>Desktop mouse-and-click is the only required input — the spec says "works via mouse click" and never mentions touch or keyboard, so those are assumed out of scope for v1 rather than explicitly excluded.</li>
+      <li>No persistence is assumed (no localStorage/session save) — reset just clears in-memory state.</li>
+      <li>No visual/branding requirements — a plain, functional layout is assumed acceptable for v1.</li>
+      <li>No accessibility requirements (screen reader, focus order) are stated one way or the other.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span>Open questions</h2>
+    <div class="open-q">
+      <ol>
+        <li>Should the <code>code</code> and <code>spec</code> branches be expected to converge on the same visual/behavioral result, or is divergence between them part of what's being evaluated?</li>
+        <li>Is keyboard/touch input explicitly out of scope for v1, or just not yet decided?</li>
+        <li>Any minimum browser/viewport size to design against, beyond "doesn't break on a normal browser window"?</li>
+        <li>If this brief is a template for future comparisons (not just this one game), should its structure be reusable, or is this a one-off?</li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span>Recommended prototype directions for Day 2</h2>
+    <div class="direction">
+      <h3>1. Straight build</h3>
+      <p>Implement exactly what's specced — single HTML file, inline CSS/JS, random-move AI, all 8 done-criteria and edge cases handled. Fastest path to a working, demo-ready game; lowest risk, least interesting from an architecture standpoint.</p>
+    </div>
+    <div class="direction">
+      <h3>2. Separated-concerns build</h3>
+      <p>Same scope, but split rendering, game/win-detection logic, and AI move selection into distinct functions or modules. Makes the code-first-vs-spec-first comparison more meaningful, since architectural choices (not just output) become part of what's being compared between branches.</p>
+    </div>
+    <div class="direction">
+      <h3>3. v1-scoped, v2-ready build</h3>
+      <p>Same v1 feature set, but driven by a single state object and a <code>render()</code> function, so v2 items already called out as out-of-scope (minimax AI, score tracking, player choice) can be added later without a rewrite. Worth it only if the code/spec comparison is expected to continue past v1.</p>
+    </div>
+  </section>
+
+  <footer>Generated via product-problem-brief skill · 2026-07-31</footer>
+</main>
+</body>
+</html>
