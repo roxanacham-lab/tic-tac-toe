@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tic-Tac-Toe</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #5a5a5a;
+    --border: #e2e2e2;
+    --accent: #2f6f4f;
+    --accent-bg: #e9f5ee;
+    --cell-bg: #ffffff;
+    --cell-hover: #f0f0f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.5rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+  }
+  main {
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin-bottom: 0.25rem;
+  }
+  #status {
+    color: var(--muted);
+    margin: 0 0 1.25rem;
+    min-height: 1.4em;
+    font-size: 1rem;
+  }
+  #status.result {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .cell {
+    aspect-ratio: 1 / 1;
+    background: var(--cell-bg);
+    border: none;
+    border-radius: 6px;
+    font-size: 2.5rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cell:not(:disabled):hover {
+    background: var(--cell-hover);
+  }
+  .cell:disabled {
+    cursor: default;
+  }
+  #reset {
+    margin-top: 1.5rem;
+    padding: 0.6rem 1.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  #reset:hover {
+    opacity: 0.9;
+  }
+  #board-wrap {
+    position: relative;
+  }
+  #win-line {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  #win-line line {
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 500;
+    stroke-dashoffset: 500;
+    animation: draw-line 0.35s ease-out forwards;
+  }
+  .cell.win {
+    background: var(--accent-bg);
+    color: var(--accent);
+    animation: win-pulse 0.5s ease-in-out;
+  }
+  #confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+  }
+  @keyframes draw-line {
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes win-pulse {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a;
+      --card: #202226;
+      --text: #ececec;
+      --muted: #a0a0a0;
+      --border: #34363a;
+      --accent: #6fcf9a;
+      --accent-bg: #1c2e24;
+      --cell-bg: #202226;
+      --cell-hover: #2a2c30;
+    }
+    #reset { color: #10231a; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tic-Tac-Toe</h1>
+  <p id="status"></p>
+  <div id="board-wrap">
+    <div id="board"></div>
+    <svg id="win-line"></svg>
+  </div>
+  <button id="reset">New Game</button>
+</main>
+<canvas id="confetti"></canvas>
+
+<script>
+  const WIN_LINES = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6],
+  ];
+
+  let board = Array(9).fill(null);
+  let gameOver = false;
+  let winningLine = null;
+  let awaitingComputer = false;
+  let computerTimeoutId = null;
+
+  const boardEl = document.getElementById("board");
+  const statusEl = document.getElementById("status");
+  const resetEl = document.getElementById("reset");
+  const winLineEl = document.getElementById("win-line");
+
+  function checkWinner() {
+    for (const line of WIN_LINES) {
+      const [a, b, c] = line;
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        return { winner: board[a], line };
+      }
+    }
+    return null;
+  }
+
+  function isTie() {
+    return board.every((cell) => cell !== null);
+  }
+
+  function handleCellClick(index) {
+    if (gameOver || awaitingComputer || board[index]) return;
+    makeMove(index, "X");
+  }
+
+  function makeMove(index, mark) {
+    board[index] = mark;
+
+    const result = checkWinner();
+    if (result) {
+      gameOver = true;
+      winningLine = result.line;
+      render();
+      drawWinLine(result.line);
+      launchConfetti();
+      statusEl.textContent = result.winner === "X" ? "You win!" : "Computer wins!";
+      statusEl.classList.add("result");
+      return;
+    }
+
+    if (isTie()) {
+      gameOver = true;
+      render();
+      statusEl.textContent = "It's a tie!";
+      statusEl.classList.add("result");
+      return;
+    }
+
+    if (mark === "X") {
+      awaitingComputer = true;
+      render();
+      computerTimeoutId = setTimeout(computerMove, 300 + Math.random() * 200);
+    } else {
+      awaitingComputer = false;
+      render();
+    }
+  }
+
+  function computerMove() {
+    computerTimeoutId = null;
+    const empty = board
+      .map((mark, index) => (mark === null ? index : null))
+      .filter((index) => index !== null);
+    const choice = empty[Math.floor(Math.random() * empty.length)];
+    makeMove(choice, "O");
+  }
+
+  function render() {
+    boardEl.innerHTML = "";
+    board.forEach((mark, index) => {
+      const cell = document.createElement("button");
+      cell.className = "cell";
+      if (winningLine && winningLine.includes(index)) cell.classList.add("win");
+      cell.textContent = mark ?? "";
+      cell.disabled = gameOver || awaitingComputer || !!mark;
+      cell.addEventListener("click", () => handleCellClick(index));
+      boardEl.appendChild(cell);
+    });
+    if (!gameOver) {
+      statusEl.classList.remove("result");
+      statusEl.textContent = awaitingComputer ? "Computer's turn" : "Your turn";
+    }
+  }
+
+  function cellCenter(index) {
+    const cell = boardEl.children[index];
+    return { x: cell.offsetLeft + cell.offsetWidth / 2, y: cell.offsetTop + cell.offsetHeight / 2 };
+  }
+
+  function drawWinLine(line) {
+    const [a, , c] = line;
+    const start = cellCenter(a);
+    const end = cellCenter(c);
+    winLineEl.setAttribute("width", boardEl.offsetWidth);
+    winLineEl.setAttribute("height", boardEl.offsetHeight);
+    winLineEl.innerHTML =
+      `<line x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" />`;
+  }
+
+  function clearWinLine() {
+    winLineEl.innerHTML = "";
+  }
+
+  const confettiCanvas = document.getElementById("confetti");
+  const confettiCtx = confettiCanvas.getContext("2d");
+  const CONFETTI_COLORS = ["#2f6f4f", "#e0b25a", "#7db3ea", "#e0616b", "#a06fd1"];
+  let confettiParticles = [];
+  let confettiRAF = null;
+
+  function resizeConfettiCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeConfettiCanvas);
+  resizeConfettiCanvas();
+
+  function launchConfetti() {
+    const rect = boardEl.getBoundingClientRect();
+    confettiParticles = Array.from({ length: 120 }, () => ({
+      x: rect.left + Math.random() * rect.width,
+      y: rect.top + Math.random() * 20,
+      vx: (Math.random() - 0.5) * 6,
+      vy: Math.random() * -6 - 4,
+      size: Math.random() * 6 + 4,
+      color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+      rotation: Math.random() * 360,
+      spin: (Math.random() - 0.5) * 20,
+      life: 0,
+    }));
+    if (confettiRAF) cancelAnimationFrame(confettiRAF);
+    animateConfetti();
+  }
+
+  function stopConfetti() {
+    if (confettiRAF) cancelAnimationFrame(confettiRAF);
+    confettiRAF = null;
+    confettiParticles = [];
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+
+  function animateConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    let stillAlive = false;
+    for (const p of confettiParticles) {
+      p.vy += 0.25;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rotation += p.spin;
+      p.life += 1;
+      if (p.life < 140 && p.y < confettiCanvas.height + 20) {
+        stillAlive = true;
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate((p.rotation * Math.PI) / 180);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.globalAlpha = Math.max(0, 1 - p.life / 140);
+        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        confettiCtx.restore();
+      }
+    }
+    if (stillAlive) {
+      confettiRAF = requestAnimationFrame(animateConfetti);
+    } else {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  function resetGame() {
+    if (computerTimeoutId) clearTimeout(computerTimeoutId);
+    computerTimeoutId = null;
+    board = Array(9).fill(null);
+    gameOver = false;
+    winningLine = null;
+    awaitingComputer = false;
+    clearWinLine();
+    stopConfetti();
+    render();
+  }
+
+  resetEl.addEventListener("click", resetGame);
+  render();
+</script>
+</body>
+</html>
