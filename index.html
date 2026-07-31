@@ -157,9 +157,10 @@
   ];
 
   let board = Array(9).fill(null);
-  let currentPlayer = "X";
   let gameOver = false;
   let winningLine = null;
+  let awaitingComputer = false;
+  let computerTimeoutId = null;
 
   const boardEl = document.getElementById("board");
   const statusEl = document.getElementById("status");
@@ -181,9 +182,12 @@
   }
 
   function handleCellClick(index) {
-    if (gameOver || board[index]) return;
+    if (gameOver || awaitingComputer || board[index]) return;
+    makeMove(index, "X");
+  }
 
-    board[index] = currentPlayer;
+  function makeMove(index, mark) {
+    board[index] = mark;
 
     const result = checkWinner();
     if (result) {
@@ -192,7 +196,7 @@
       render();
       drawWinLine(result.line);
       launchConfetti();
-      statusEl.textContent = `${result.winner} wins!`;
+      statusEl.textContent = result.winner === "X" ? "You win!" : "Computer wins!";
       statusEl.classList.add("result");
       return;
     }
@@ -205,8 +209,23 @@
       return;
     }
 
-    currentPlayer = currentPlayer === "X" ? "O" : "X";
-    render();
+    if (mark === "X") {
+      awaitingComputer = true;
+      render();
+      computerTimeoutId = setTimeout(computerMove, 300 + Math.random() * 200);
+    } else {
+      awaitingComputer = false;
+      render();
+    }
+  }
+
+  function computerMove() {
+    computerTimeoutId = null;
+    const empty = board
+      .map((mark, index) => (mark === null ? index : null))
+      .filter((index) => index !== null);
+    const choice = empty[Math.floor(Math.random() * empty.length)];
+    makeMove(choice, "O");
   }
 
   function render() {
@@ -216,13 +235,13 @@
       cell.className = "cell";
       if (winningLine && winningLine.includes(index)) cell.classList.add("win");
       cell.textContent = mark ?? "";
-      cell.disabled = gameOver || !!mark;
+      cell.disabled = gameOver || awaitingComputer || !!mark;
       cell.addEventListener("click", () => handleCellClick(index));
       boardEl.appendChild(cell);
     });
     if (!gameOver) {
       statusEl.classList.remove("result");
-      statusEl.textContent = `${currentPlayer}'s turn`;
+      statusEl.textContent = awaitingComputer ? "Computer's turn" : "Your turn";
     }
   }
 
@@ -310,10 +329,12 @@
   }
 
   function resetGame() {
+    if (computerTimeoutId) clearTimeout(computerTimeoutId);
+    computerTimeoutId = null;
     board = Array(9).fill(null);
-    currentPlayer = "X";
     gameOver = false;
     winningLine = null;
+    awaitingComputer = false;
     clearWinLine();
     stopConfetti();
     render();
