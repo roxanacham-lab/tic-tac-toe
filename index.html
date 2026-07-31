@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tic-Tac-Toe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #f5f2eb;
+    min-height: 100vh;
+    font-family: 'Anton', sans-serif;
+  }
+
+  #app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    gap: 1.75rem;
+  }
+
+  h1 {
+    font-family: 'Anton', sans-serif;
+    font-size: clamp(2rem, 6vw, 3rem);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #000;
+    margin: 0;
+  }
+
+  #difficulty-toggle {
+    display: flex;
+    border: 3px solid #000;
+    box-shadow: 3px 3px 0 #000;
+  }
+  #difficulty-toggle button {
+    font-family: 'Anton', sans-serif;
+    font-size: 0.9rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 24px;
+    border: none;
+    cursor: pointer;
+    background: #fff;
+    color: #000;
+    transition: background 0.12s, color 0.12s;
+  }
+  #difficulty-toggle button[data-difficulty="easy"] {
+    border-right: 3px solid #000;
+  }
+  #difficulty-toggle button.active[data-difficulty="easy"] {
+    background: #000;
+    color: #ffe600;
+  }
+  #difficulty-toggle button.active[data-difficulty="hard"] {
+    background: #000;
+    color: #e00;
+  }
+
+  #player-labels {
+    display: flex;
+    gap: 3rem;
+    align-items: center;
+  }
+  #player-labels .player-label {
+    font-family: 'Anton', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #bbb;
+    border-bottom: 3px solid transparent;
+    padding-bottom: 2px;
+    transition: color 0.2s;
+  }
+  #player-labels .player-label.active-x {
+    color: #000;
+    border-bottom-color: currentColor;
+  }
+  #player-labels .player-label.active-o {
+    color: #e00;
+    border-bottom-color: currentColor;
+  }
+
+  #status {
+    font-family: 'Anton', sans-serif;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #000;
+  }
+  #status.win { color: #00c853; }
+  #status.lose { color: #e00; }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 4px solid #000;
+    box-shadow: 8px 8px 0 #000;
+    width: 100%;
+    max-width: 360px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 4px solid #000;
+    cursor: pointer;
+    outline: none;
+    transition: background 0.15s;
+    padding: 0;
+  }
+  .cell.filled { cursor: default; }
+  .cell.win-cell { background: #000; }
+  .cell span {
+    font-family: 'Anton', sans-serif;
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    color: #000;
+    line-height: 1;
+    user-select: none;
+  }
+  .cell span.mark-o { color: #e00; }
+  .cell.win-cell span { color: #fff; }
+
+  #reset-btn {
+    font-family: 'Anton', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: #000;
+    color: #fff;
+    border: 3px solid #000;
+    padding: 10px 40px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 #e00;
+    transition: box-shadow 0.1s, transform 0.1s;
+  }
+  #reset-btn:hover {
+    box-shadow: 2px 2px 0 #e00;
+    transform: translate(2px, 2px);
+  }
+
+  #confetti-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+    display: none;
+  }
+
+  #floating-new-game {
+    position: fixed;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: none;
+  }
+  #floating-new-game button {
+    font-family: 'Anton', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: #00c853;
+    color: #000;
+    border: 3px solid #000;
+    padding: 10px 40px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 #000;
+    white-space: nowrap;
+    transition: box-shadow 0.1s, transform 0.1s;
+  }
+  #floating-new-game button:hover {
+    box-shadow: 2px 2px 0 #000;
+    transform: translate(2px, 2px);
+  }
+
+  #frowny-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  #frowny-overlay.visible {
+    display: flex;
+  }
+  #frowny-overlay.entered {
+    opacity: 1;
+    transform: none;
+  }
+  #frowny-overlay .card {
+    background: #fff;
+    border: 4px solid #000;
+    box-shadow: 8px 8px 0 #e00;
+    padding: 2.5rem 3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+  #frowny-overlay .title {
+    font-family: 'Anton', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #000;
+  }
+  #frowny-overlay .subtitle {
+    font-family: 'Anton', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #888;
+  }
+  #frowny-overlay button {
+    margin-top: 0.5rem;
+    font-family: 'Anton', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: #e00;
+    color: #fff;
+    border: 3px solid #000;
+    padding: 10px 40px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 #000;
+    transition: box-shadow 0.1s, transform 0.1s;
+  }
+  #frowny-overlay button:hover {
+    box-shadow: 2px 2px 0 #000;
+    transform: translate(2px, 2px);
+  }
+</style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div id="floating-new-game">
+    <button id="floating-new-game-btn">New Game</button>
+  </div>
+
+  <div id="frowny-overlay">
+    <div class="card">
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="#ffe600" stroke="#000" stroke-width="4" />
+        <line x1="30" y1="32" x2="40" y2="42" stroke="#000" stroke-width="4" stroke-linecap="round" />
+        <line x1="40" y1="32" x2="30" y2="42" stroke="#000" stroke-width="4" stroke-linecap="round" />
+        <line x1="60" y1="32" x2="70" y2="42" stroke="#000" stroke-width="4" stroke-linecap="round" />
+        <line x1="70" y1="32" x2="60" y2="42" stroke="#000" stroke-width="4" stroke-linecap="round" />
+        <path d="M 30 70 Q 50 55 70 70" stroke="#000" stroke-width="4" fill="none" stroke-linecap="round" />
+      </svg>
+      <div class="title">You Lost</div>
+      <div class="subtitle">CPU wins this round</div>
+      <button id="frowny-new-game-btn">New Game</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <h1>Tic-Tac-Toe</h1>
+
+    <div id="difficulty-toggle">
+      <button data-difficulty="easy">Easy</button>
+      <button data-difficulty="hard">Hard</button>
+    </div>
+
+    <div id="player-labels">
+      <div class="player-label" data-player="X">You (X)</div>
+      <div class="player-label" data-player="O">CPU (O)</div>
+    </div>
+
+    <div id="status"></div>
+
+    <div id="board"></div>
+
+    <button id="reset-btn">Reset</button>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  const WINS = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],
+    [0, 4, 8], [2, 4, 6],
+  ];
+
+  const CONFETTI_COLORS = ['#e00', '#ffe600', '#00d4ff', '#ff6b00', '#a259ff', '#00c853', '#ff2d78'];
+
+  let board = Array(9).fill(null);
+  let xIsNext = true;
+  let thinking = false;
+  let difficulty = 'hard';
+  let gameOver = false;
+  let winningLine = [];
+  let cpuTimeoutId = null;
+
+  function checkWinner(b) {
+    for (const line of WINS) {
+      const [a, c, d] = line;
+      if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+        return { winner: b[a], line };
+      }
+    }
+    return null;
+  }
+
+  function isTie(b) {
+    return b.every(Boolean);
+  }
+
+  function bestMove(b) {
+    function score(state, depth) {
+      const r = checkWinner(state);
+      if (r && r.winner === 'O') return 10 - depth;
+      if (r && r.winner === 'X') return depth - 10;
+      if (state.every(Boolean)) return 0;
+      return NaN;
+    }
+    function minimax(state, isMax, depth) {
+      const s = score(state, depth);
+      if (!isNaN(s)) return s;
+      const moves = state.map((v, i) => (v ? -1 : i)).filter(i => i >= 0);
+      if (isMax) {
+        let best = -Infinity;
+        for (const m of moves) {
+          const next = state.slice(); next[m] = 'O';
+          best = Math.max(best, minimax(next, false, depth + 1));
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const m of moves) {
+          const next = state.slice(); next[m] = 'X';
+          best = Math.min(best, minimax(next, true, depth + 1));
+        }
+        return best;
+      }
+    }
+    const moves = b.map((v, i) => (v ? -1 : i)).filter(i => i >= 0);
+    let bestVal = -Infinity;
+    let bestM = moves[0];
+    for (const m of moves) {
+      const next = b.slice(); next[m] = 'O';
+      const val = minimax(next, false, 0);
+      if (val > bestVal) { bestVal = val; bestM = m; }
+    }
+    return bestM;
+  }
+
+  // ── DOM refs ──────────────────────────────────────────────────────────────
+
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const resetBtn = document.getElementById('reset-btn');
+  const difficultyToggle = document.getElementById('difficulty-toggle');
+  const playerLabels = document.querySelectorAll('#player-labels .player-label');
+  const floatingNewGame = document.getElementById('floating-new-game');
+  const floatingNewGameBtn = document.getElementById('floating-new-game-btn');
+  const frownyOverlay = document.getElementById('frowny-overlay');
+  const frownyNewGameBtn = document.getElementById('frowny-new-game-btn');
+  const confettiCanvas = document.getElementById('confetti-canvas');
+  const ctx = confettiCanvas.getContext('2d');
+
+  // ── Confetti ──────────────────────────────────────────────────────────────
+
+  let particles = [];
+  let confettiRaf = null;
+
+  function launchConfetti() {
+    const W = confettiCanvas.width = confettiCanvas.offsetWidth;
+    const H = confettiCanvas.height = confettiCanvas.offsetHeight;
+    particles = Array.from({ length: 120 }, () => ({
+      x: W * (0.2 + Math.random() * 0.6),
+      y: H * 0.4,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -(Math.random() * 18 + 8),
+      rotation: Math.random() * 360,
+      rotV: (Math.random() - 0.5) * 12,
+      color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+      w: 8 + Math.random() * 8,
+      h: 4 + Math.random() * 4,
+      alpha: 1,
+    }));
+  }
+
+  function confettiTick() {
+    confettiCanvas.width = confettiCanvas.offsetWidth;
+    confettiCanvas.height = confettiCanvas.offsetHeight;
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    particles = particles.filter(p => p.alpha > 0.01);
+    for (const p of particles) {
+      p.vy += 0.55;
+      p.vx *= 0.995;
+      p.x += p.vx; p.y += p.vy;
+      p.rotation += p.rotV;
+      if (p.y > confettiCanvas.height * 0.85) p.alpha -= 0.03;
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rotation * Math.PI) / 180);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (particles.length > 0) {
+      confettiRaf = requestAnimationFrame(confettiTick);
+    } else {
+      confettiCanvas.style.display = 'none';
+    }
+  }
+
+  function startConfetti() {
+    confettiCanvas.style.display = 'block';
+    launchConfetti();
+    if (confettiRaf) cancelAnimationFrame(confettiRaf);
+    confettiRaf = requestAnimationFrame(confettiTick);
+  }
+
+  function stopConfetti() {
+    if (confettiRaf) cancelAnimationFrame(confettiRaf);
+    confettiRaf = null;
+    particles = [];
+    confettiCanvas.style.display = 'none';
+  }
+
+  // ── Frowny overlay ────────────────────────────────────────────────────────
+
+  let frownyHideTimeout = null;
+
+  function showFrowny() {
+    if (frownyHideTimeout) { clearTimeout(frownyHideTimeout); frownyHideTimeout = null; }
+    frownyOverlay.classList.add('visible');
+    requestAnimationFrame(() => {
+      setTimeout(() => frownyOverlay.classList.add('entered'), 20);
+    });
+  }
+
+  function hideFrowny() {
+    frownyOverlay.classList.remove('entered');
+    frownyHideTimeout = setTimeout(() => {
+      frownyOverlay.classList.remove('visible');
+    }, 300);
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  function render() {
+    const result = checkWinner(board);
+    const tie = !result && isTie(board);
+    gameOver = !!result || tie;
+    winningLine = result ? result.line : [];
+
+    const playerWon = result && result.winner === 'X';
+    const cpuWon = result && result.winner === 'O';
+
+    // Board
+    boardEl.innerHTML = '';
+    board.forEach((value, i) => {
+      const cell = document.createElement('button');
+      cell.className = 'cell' + (value ? ' filled' : '') + (winningLine.includes(i) ? ' win-cell' : '');
+      if (value) {
+        const span = document.createElement('span');
+        span.className = value === 'O' ? 'mark-o' : '';
+        span.textContent = value;
+        cell.appendChild(span);
+      }
+      cell.addEventListener('click', () => handleClick(i));
+      boardEl.appendChild(cell);
+    });
+
+    // Difficulty toggle
+    difficultyToggle.querySelectorAll('button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.difficulty === difficulty);
+    });
+
+    // Player labels
+    playerLabels.forEach(label => {
+      const p = label.dataset.player;
+      label.classList.toggle('active-x', xIsNext && p === 'X' && !gameOver);
+      label.classList.toggle('active-o', !xIsNext && p === 'O' && !gameOver);
+    });
+
+    // Status
+    let statusText;
+    if (playerWon) statusText = 'You Win!';
+    else if (cpuWon) statusText = 'You Lost';
+    else if (tie) statusText = 'Draw';
+    else if (thinking) statusText = 'CPU...';
+    else statusText = 'Your Turn';
+    statusEl.textContent = statusText;
+    statusEl.classList.toggle('win', !!playerWon);
+    statusEl.classList.toggle('lose', !!cpuWon);
+
+    // Win/lose effects
+    if (playerWon) {
+      floatingNewGame.style.display = 'block';
+      startConfetti();
+    } else {
+      floatingNewGame.style.display = 'none';
+      stopConfetti();
+    }
+
+    if (cpuWon) {
+      showFrowny();
+    } else {
+      hideFrowny();
+    }
+
+    // CPU move
+    if (!xIsNext && !gameOver && !thinking) {
+      thinking = true;
+      statusEl.textContent = 'CPU...';
+      cpuTimeoutId = setTimeout(() => {
+        const empty = board.map((v, i) => (v ? -1 : i)).filter(i => i >= 0);
+        const move = difficulty === 'easy'
+          ? empty[Math.floor(Math.random() * empty.length)]
+          : bestMove(board);
+        board[move] = 'O';
+        xIsNext = true;
+        thinking = false;
+        render();
+      }, 420);
+    }
+  }
+
+  function handleClick(i) {
+    if (board[i] || !xIsNext || gameOver || thinking) return;
+    board[i] = 'X';
+    xIsNext = false;
+    render();
+  }
+
+  function reset() {
+    if (cpuTimeoutId) { clearTimeout(cpuTimeoutId); cpuTimeoutId = null; }
+    board = Array(9).fill(null);
+    xIsNext = true;
+    thinking = false;
+    stopConfetti();
+    hideFrowny();
+    render();
+  }
+
+  resetBtn.addEventListener('click', reset);
+  floatingNewGameBtn.addEventListener('click', reset);
+  frownyNewGameBtn.addEventListener('click', reset);
+  difficultyToggle.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      difficulty = btn.dataset.difficulty;
+      reset();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
