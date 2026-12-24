@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Family face-off</title>
-<meta name="claude:search" content="A survey-guessing party game for two families sharing one screen, in the style of a TV family quiz show like Family Feud. Players buzz in for a face-off, choose to play or pass, type guesses to flip answers on the board, and get three strikes before the other family can steal. Red theatre curtains, a bulb-lit blue answer board and cartoon families behind podiums.">
+<meta name="claude:search" content="A survey-guessing party game for two families sharing one screen, in the style of a TV family quiz show like Family Feud. Players buzz in for a face-off, choose to play or pass, type guesses to flip answers on the board, and get three strikes before the other family can steal. The winners send two players to a timed final round of five quick questions, aiming for 200 points. Red theatre curtains, a bulb-lit blue answer board and cartoon families behind podiums.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Lilita+One&display=swap">
 <style>
 :root{color-scheme:light;--red:#a3142f;--deep:#6d0a20;--ink:#2a0a14;--cream:#fff4dc;--blue:#2347c5;--navy:#162f8d;--t0:#ffc62e;--t1:#4fd8cc;--show:"Lilita One","Arial Rounded MT Bold","Arial Black",sans-serif}
@@ -70,13 +70,25 @@ footer>div{max-width:1120px;margin:auto;padding:10px 16px 14px;display:flex;flex
 footer button{background:#ffffff24;box-shadow:none;padding:6px 14px}footer button:disabled{opacity:.45;cursor:default}
 footer details{flex:1 1 100%;max-width:70ch}footer summary{cursor:pointer;min-height:44px;font-weight:800;align-content:center}
 footer li{margin:4px 0}
+#rows{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+#rows li{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+#rows p{grid-column:1/-1;margin:0;color:#fff;font-weight:700;font-size:15px;line-height:1.25}#rows em{font-style:normal;color:#ffc62e;margin-left:6px}
+.cell{display:flex;align-items:stretch;justify-content:space-between;min-height:40px;border-radius:9px;overflow:hidden;background:linear-gradient(#4169ec,#1c3aa8);border:2px solid #8fa9ff;font-weight:800;line-height:1.1}
+.cell.on{background:var(--cream);border-color:#fff}.cell span{align-self:center;padding:4px 10px;overflow-wrap:anywhere}
+.cell b{display:grid;place-items:center;width:48px;flex:none;background:#d8345a;color:#fff;font:22px/1 var(--show)}.cell b.zero{background:#6d5a60}
+.cell.new{animation:pop .3s}.cell.new b{animation:pts .25s .8s backwards}
+@keyframes pop{from{transform:scaleY(.1)}}@keyframes pts{from{opacity:0;transform:scale(1.6)}}
+.clock{display:grid;place-items:center;width:112px;height:112px;margin:4px auto 12px;border-radius:50%;border:8px solid var(--t0);background:var(--ink);color:#fff;font:56px/1 var(--show)}
+.clock.low{border-color:#ff4b63;background:#b30f2b}
+.dots{display:flex;gap:10px;justify-content:center;margin:0 0 8px}.dots i{width:18px;height:18px;border-radius:50%;border:3px solid #8fa9ff}.dots i.done{background:#ffc62e;border-color:#ffc62e}.dots i.now{background:#fff;border-color:#fff}
+#fastq{min-height:2.3em;display:grid;place-items:center}
 #x{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;gap:2vw;pointer-events:none;font:min(30vw,250px)/1 var(--show);color:#e3122f;-webkit-text-stroke:min(1.2vw,9px) #fff;paint-order:stroke fill;opacity:0}
 #x.go{animation:x 1.1s}
 @keyframes x{0%{opacity:0;transform:scale(1.8)}15%,75%{opacity:1;transform:none}100%{opacity:0}}
 #conf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:19}
 [hidden]{display:none!important}
 @media(max-width:899px){.stage{grid-template-columns:1fr 1fr;gap:22px 14px}.ctrl{grid-column:1/-1;grid-row:1;margin:0 auto 8px;width:100%;max-width:520px}.fam{padding-bottom:14px}}
-@media(max-width:520px){main{padding-inline:12px}.board{border-width:8px;border-radius:30px;outline-width:6px}.bank{padding-inline:20px;font-size:36px}.sc{font-size:26px;padding-inline:10px;min-width:76px}.tile{height:54px}.num{width:46px;height:34px}.back b{width:36px;font-size:19px}.back span{padding:0 7px}.people svg{margin:0 -7px}.pod{font-size:18px}}
+@media(max-width:520px){#rows em{display:block;margin:0}.cell{font-size:15px}.cell span{padding:4px 7px}.cell b{width:38px;font-size:19px}main{padding-inline:12px}.board{border-width:8px;border-radius:30px;outline-width:6px}.bank{padding-inline:20px;font-size:36px}.sc{font-size:26px;padding-inline:10px;min-width:76px}.tile{height:54px}.num{width:46px;height:34px}.back b{width:36px;font-size:19px}.back span{padding:0 7px}.people svg{margin:0 -7px}.pod{font-size:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-iteration-count:1!important;transition:none!important}#x.go{animation-duration:1.1s!important}}
 </style>
 </head>
@@ -91,6 +103,8 @@ footer li{margin:4px 0}
     <div id="intro"><h1>Family face-off</h1><p class="lead">Two families, one survey board. Buzz in, name the most popular answers, and don’t get three strikes.</p></div>
     <h2 id="q" hidden></h2>
     <div class="tiles" id="tiles" hidden></div>
+    <div id="run" hidden><div class="clock" id="clock" role="timer"></div><h2 id="fastq" aria-live="assertive"></h2><div class="dots" id="dots" aria-hidden="true"></div></div>
+    <ol id="rows" hidden></ol>
   </section>
   <div class="stage">
     <div class="fam"><div class="people" id="p0"></div><div class="pod"><span id="f0"></span><small id="u0"></small></div></div>
@@ -107,12 +121,14 @@ footer li{margin:4px 0}
     <li>The family in play takes turns guessing, one player at a time. Three misses and they’re out.</li>
     <li>The other family then gets one guess together to steal the bank. If they miss, the bank stays put.</li>
     <li>Rounds 1 to 3 are single points, round 4 is double, and every round after is triple. First to the target wins.</li>
+    <li>Final round: the winning family picks two players, and the second leaves the room. The first races through five questions, then the second answers the same five without repeating an answer. Together they need 200 points.</li>
     <li>If the board turned down a fair answer, press Undo and word it another way.</li>
   </ol></details>
 </div></footer>
 <div id="x" aria-hidden="true"></div><canvas id="conf" aria-hidden="true"></canvas>
 <script>
 {
+const parse=l=>{const [q,a]=l.split('|');return{q,a:a.split(';').map(x=>{const [t,p,w]=x.split(':');return{t,p:+p,w:[t,...(w?w.split(','):[])]}})}};
 // question | answer:points:other wordings ; ...  (highest first)
 const Q=`Name something people do right after waking up|Check their phone:34:phone,scroll,text;Use the bathroom:25:bathroom,pee,toilet,restroom;Brush their teeth:14:teeth;Make coffee:11:coffee,tea,caffeine;Stretch:7:yawn;Shower:5:bath,wash;Hit snooze:3:snooze,sleep,back to sleep,alarm
 Name something you’d hate to find in your hotel room|Bugs:38:bug,roach,cockroach,insect,spider,ant;Another person:19:stranger,person,someone,people,man,intruder;Dirty sheets:15:sheet,dirty bed,stain,dirty linen;Hair:11;A mouse:8:mice,rat,rodent;Dirty towels:5:towel;A bad smell:3:smell,odor,stink
@@ -140,7 +156,35 @@ Name something you’d find in a school backpack|Books:33:textbook,book,notebook
 Name something people yell at the TV for|Sports:46:game,football,referee,ref,soccer,basketball,bad call;Politics:18:politician,news,president,debate;Horror movies:13:scary movie,movie,dont go in there;Game shows:10:game show,wrong answer,quiz show;Reality shows:7:reality tv,reality,dating show;Commercials:3:ad,advert
 Name something that’s always cold|Ice:35:ice cube,ice cream;Snow:18:winter;The North Pole:14:antarctica,arctic,alaska,south pole,pole;The fridge:12:refrigerator,freezer;Your feet:9:feet,foot,toe,hand;The office:6:work,movie theater,hospital,doctor office;A toilet seat:4:toilet,bathroom floor
 Name something people do when the power goes out|Light candles:37:candle;Find a flashlight:26:flashlight,torch,phone light;Go to bed:12:sleep,nap;Check the breaker:9:breaker,fuse box,fuse,circuit;Look outside:7:check neighbor,neighbor,window;Play games:5:board game,card,game;Call the power company:3:call,electric company,complain`
- .split('\n').map(l=>{const [q,a]=l.split('|');return{q,a:a.split(';').map(x=>{const [t,p,w]=x.split(':');return{t,p:+p,w:[t,...(w?w.split(','):[])]}})}});
+ .split('\n').map(parse);
+// final round questions, same format
+const FQ=`Name a breakfast food|Eggs:38:egg,omelet,omelette;Pancakes:21:pancake,waffle,french toast;Cereal:16;Bacon:12:sausage,ham;Toast:7:bagel,bread,muffin,croissant;Oatmeal:4:porridge,grits,granola,yogurt
+Name something you put on a hot dog|Mustard:39;Ketchup:31:catsup,tomato sauce;Relish:11:pickle;Onions:8:onion;Chili:5;Cheese:3;Sauerkraut:2:mayo,mayonnaise
+Name a month when it’s hot|July:44;August:31;June:17;September:4;May:2
+Name something with wheels|Car:46:truck,vehicle,van;Bicycle:20:bike,tricycle;Skateboard:12:roller skate,skate,scooter;Bus:7:train;Wagon:6:cart,shopping cart;Wheelchair:4:stroller;Suitcase:3:luggage
+Name something you find in a purse|Wallet:33:money,cash;Lipstick:22:makeup,lip balm,chapstick,lip gloss;Phone:16;Keys:13:key;Gum:7:mint,candy;Tissues:5:tissue,kleenex;A pen:2:pen
+Name a reason to call in sick|The flu:31:flu,cold,fever,sick,covid;A hangover:22:hangover,hungover,drunk;Stomach ache:16:stomach,food poisoning,vomit,throw up;Tired:12:sleep,sleepy;Sick child:9:child,kid,sick kid;Headache:6:migraine;Nice weather:3:beach,golf,game
+Name a room in the house|Kitchen:35;Bedroom:29;Living room:18:den,family room;Bathroom:13;Dining room:2;Basement:2:garage,attic,laundry room
+Name an animal at the zoo|Lion:30;Elephant:24;Tiger:14;Monkey:13:gorilla,ape,chimpanzee;Giraffe:10;Bear:4:panda,polar bear;Zebra:3
+Name something people collect|Coins:32:coin,money;Stamps:26:stamp;Baseball cards:15:card,sport card,trading card,pokemon card;Dolls:9:doll,toy,barbie,action figure;Records:7:vinyl,music,album;Rocks:5:rock,shell,seashell;Magnets:3:magnet,mug
+Name something you turn off before bed|Lights:45:light,lamp;The TV:33:tv,television;Phone:11:cell;The stove:5:stove,oven;Computer:4:laptop
+Name a sport played with a ball|Baseball:27:softball;Basketball:25;Football:21;Soccer:17;Tennis:5:pickleball;Golf:3;Volleyball:2
+Name something kids want for their birthday|Toys:29:toy,doll,lego;A bike:21:bike,bicycle;Money:15:cash;A phone:12:phone,ipad,tablet;Video games:10:video game,game,playstation,xbox,nintendo;A puppy:8:puppy,dog,pet,pony,kitten;A party:4:party,cake
+Name something you do at a gas station|Pump gas:48:gas,fill up;Buy snacks:19:snack,food,candy,chip;Use the bathroom:14:bathroom,restroom,toilet;Buy a drink:9:drink,coffee,soda;Buy a lottery ticket:5:lottery,lotto;Clean the windshield:4:windshield,window,air tire
+Name a fruit you peel|Banana:47;Orange:32:tangerine,clementine,mandarin;Apple:9;Mango:5:papaya;Kiwi:3;Grapefruit:2:lemon,lime
+Name a place where you have to be quiet|Library:43;Church:21:temple,mosque,synagogue;Movie theater:14:movie,theater,cinema;School:9:class,classroom,test,exam;Hospital:6;Funeral:4:cemetery;A baby’s room:2:nursery,baby room,baby
+Name something that’s green|Grass:42:lawn;Trees:15:tree,leaf,leaves,plant;Money:13:dollar;Frog:10:lizard,turtle;Broccoli:7:vegetable,lettuce,pea,spinach;Lime:5:apple,green apple,avocado,pickle;The Grinch:4:grinch,shrek,kermit,hulk
+Name something people do at the gym|Lift weights:36:lift,weight;Run:26:treadmill,jog,cardio;Take selfies:12:selfie,photo,picture;Sweat:8;Ride a bike:7:bike,cycle,spin;Yoga:5:stretch,pilates;Talk:4:flirt,socialize
+Name a drink people order at a restaurant|Water:27;Soda:25:coke,pop,cola,sprite,pepsi;Wine:15;Beer:13;Iced tea:9:tea;Margarita:5:cocktail,martini;Lemonade:3:juice;Coffee:2
+Name something that flies|Bird:41:eagle,seagull;Airplane:30:plane,jet;Butterfly:8:moth;Bee:7:fly,mosquito,insect,bug;Superman:5:superhero;A kite:4:kite,balloon;Time:3;Helicopter:2:drone
+Name something you do in the shower|Sing:35:song;Wash hair:26:shampoo,hair;Shave:14:shave leg;Think:10:daydream;Wash up:8:wash,soap,scrub;Pee:5;Cry:2
+Name something in a doctor’s office|Stethoscope:27;Magazines:19:magazine;Nurse:14:doctor;Exam table:12:table,bed;Scale:10;Needles:8:needle,shot,syringe;Chairs:5:chair;Germs:4:sick people,patient
+Name a word people use for grandma|Nana:32:nanna;Granny:22:gran;Grammy:14:gram,grammie;Mimi:11;Abuela:9:abuelita,lita;Nonna:6;Gigi:4
+Name something you’d wear in the snow|Boots:29:boot;Coat:26:jacket,parka;Gloves:19:mitten,glove;Hat:12:beanie;Scarf:8;Snow pants:4:snowsuit,ski pants
+Name something you’d see at a circus|Clowns:39:clown;Elephants:20:elephant;Lions:12:lion,tiger,lion tamer;Acrobats:10:acrobat,trapeze,tightrope;Tent:8:big top;Popcorn:6:cotton candy,peanut;Ringmaster:3
+Name something people eat at the movies|Popcorn:58;Candy:21:chocolate,gummy bear,sweets;Nachos:9:chip;Hot dog:5;Pretzel:3;Ice cream:2`.split('\n').map(parse);
+
+
 
 // ---- answer matching ----
 const STOP=new Set('a an the my your their his her our to of at in on for with and or some someones is it its be being do go get have they you i me that this up out'.split(' '));
@@ -152,7 +196,7 @@ function match(text,answers){
   const g=toks(text);let best=-1,top=0;
   answers.forEach((a,i)=>a.w.forEach(w=>{
     const k=toks(w);let s=0;
-    if(close(k.join(''),g.join(''))){if(k.length+.4>top){top=k.length+.4;best=i}return} // "sun screen"
+    const whole=close(k.join(''),g.join(''));if(whole){const v=(k.length+.5)*whole;if(v>top){top=v;best=i}return} // "sun screen"
     for(const x of k){const c=Math.max(0,...g.map(y=>close(x,y)));if(!c)return;s+=c}
     if(k.length===g.length)s+=.5;              // the whole guess, not just part of it
     if(s>top){top=s;best=i}
@@ -164,12 +208,12 @@ function match(text,answers){
 const $=i=>document.getElementById(i),KEY='family-faceoff-1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const base=()=>({phase:'setup',cfg:{f:['The Parkers','The Riveras'],m:['Dana, Lou, Sam, Billie, Pop','Alma, Teo, Cruz, Nico, Lita'],goal:300}});
-let S=base(),past=[],used=[],mute=false,note='';
+let S=base(),past=[],used=[],fused=[],mute=false,note='';
 const people=t=>{const m=S.cfg.m[t].split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);return m.length?m:['Player 1']};
 const fam=t=>S.cfg.f[t].trim()||['Gold family','Teal family'][t];
 const at=(t,i)=>{const p=people(t);return p[i%p.length]};
 const mult=()=>S.round<4?1:S.round===4?2:3;
-const pack=()=>({S,past:past.slice(-12),used,mute});
+const pack=()=>({S,past:past.slice(-12),used,fused,mute});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch{}};
 const mark=()=>{past.push(JSON.stringify(S));if(past.length>40)past.shift();note=''};
 
@@ -216,6 +260,128 @@ function start(){
   mark();S={cfg:S.cfg,round:0,score:[0,0],champ:null};newRound();draw(true);scrollTo({top:0});
 }
 
+// ---- final round: two players, five quick questions, no repeats ----
+const GOAL=200,isX=()=>S.phase[0]==='x';
+const cellPts=(i,n)=>{const a=S.fast.ans[n][i];return a&&a.i>=0?FQ[S.fast.q[i]].a[a.i].p:0};
+const ptsFor=n=>{const f=S.fast,upto=n<f.n?5:n===f.n&&/xshow|xend/.test(S.phase)?f.shown:0;let s=0;for(let i=0;i<upto;i++)s+=cellPts(i,n);return s};
+function finalRound(){
+  mark();bits=[];
+  let left=FQ.map((_,i)=>i).filter(i=>!fused.includes(i));
+  if(left.length<5){fused=[];left=FQ.map((_,i)=>i)}
+  const q=[];while(q.length<5)q.push(left.splice(Math.floor(Math.random()*left.length),1)[0]);
+  fused.push(...q);
+  S.fast={q,who:[0,Math.min(1,people(S.champ).length-1)],secs:[40,45],n:0,i:0,shown:0,left:0,ans:[[],[]]};
+  S.phase='xpick';draw(true);
+}
+function runTurn(){mark();bits=[];const f=S.fast;f.i=0;f.shown=0;f.ans[f.n]=[null,null,null,null,null];f.left=f.secs[f.n]*1000;S.phase='xrun';sound('buzz');draw(true)}
+// has the first player already used this answer?
+const repeat=(text,m,i)=>{const p=S.fast.n&&S.fast.ans[0][i];return!!p&&!!p.t&&(m>=0?p.i===m:p.i<0&&toks(p.t).join(' ')===toks(text).join(' '))};
+const judge=(text,i)=>match(text,FQ[S.fast.q[i]].a);
+function quick(text){               // null means pass
+  const f=S.fast,A=f.ans[f.n];note='';
+  if(text!==null){
+    const m=judge(text,f.i);
+    if(repeat(text,m,f.i)){sound('no');say('Already taken! Try again.');draw(true);return}
+    A[f.i]={t:text.trim(),i:m};
+  }
+  if(A.every(Boolean)){timeUp(true);return}
+  do f.i=(f.i+1)%5;while(A[f.i]);   // passed questions come back around
+  draw(true);
+}
+function timeUp(early){
+  const f=S.fast,box=$('guess'),v=box?box.value:'';
+  if(!early){                       // an answer half sent at the buzzer still counts
+    if(/[a-z0-9]/i.test(v)){const m=judge(v,f.i);if(!repeat(v,m,f.i))f.ans[f.n][f.i]={t:v.trim(),i:m}}
+    sound('x');
+  }
+  note='';f.shown=0;S.phase='xshow';draw(true);
+}
+let beat=0;
+function reveal(){
+  mark();const f=S.fast;f.shown++;fresh=true;
+  const p=cellPts(f.shown-1,f.n);sound(p?'late':'lateno');draw(true);
+}
+function afterShow(){
+  mark();const f=S.fast;
+  if(f.n===0){f.n=1;f.shown=0;S.phase='xready'}
+  else{S.phase='xend';if(ptsFor(0)+ptsFor(1)>=GOAL){confetti(320);sound('win')}}
+  draw(true);
+}
+function reword(text){
+  const f=S.fast,i=f.shown-1,m=judge(text,i);
+  if(repeat(text,m,i)){say('The first player already used that one.');draw(true);return}
+  if(m<0){say('Still not on the survey.');sound('no');draw(true);return}
+  mark();f.ans[f.n][i]={t:text.trim(),i:m};fresh=true;sound('late');draw(true);
+}
+let fresh=false,last=Date.now(),heard=0;
+setInterval(()=>{
+  const now=Date.now(),d=now-last;last=now;
+  if(S.phase!=='xrun')return;
+  const f=S.fast;f.left-=d;
+  const s=Math.max(0,Math.ceil(f.left/1000));
+  if(s!==heard){heard=s;clock();if(s&&s<=5)sound('tick');save()}
+  if(f.left<=0)timeUp(false);
+},100);
+function clock(){const s=Math.max(0,Math.ceil(S.fast.left/1000));$('clock').textContent=s;$('clock').classList.toggle('low',s<=5)}
+function fastBoard(){
+  const f=S.fast,P=S.phase,c=S.champ,nm=n=>at(c,f.who[n]),run=P==='xrun',rows=P==='xshow'||P==='xend';
+  $('intro').hidden=run||rows;$('run').hidden=!run;$('rows').hidden=!rows;
+  if(P==='xpick'||P==='xready'){
+    $('intro').firstElementChild.textContent='Final round';
+    $('intro').lastElementChild.textContent=P==='xpick'?`Two players, the same five questions, no repeated answers. Score ${GOAL} together to win it all.`:f.n?`${ptsFor(0)} points so far. ${Math.max(0,GOAL-ptsFor(0))} to go!`:'Say the first thing that comes to mind.';
+  }
+  for(const n of[0,1]){$('n'+n).textContent=nm(n);$('s'+n).parentNode.style.background=`var(--t${c})`}
+  clearTimeout(beat);
+  const sum=()=>{$('s0').textContent=ptsFor(0);$('s1').textContent=ptsFor(1);$('bank').textContent=ptsFor(0)+ptsFor(1)};
+  if(fresh)beat=setTimeout(sum,850);else sum();
+  $('mult').textContent=`out of ${GOAL}`;
+  if(run){clock();$('fastq').textContent=FQ[f.q[f.i]].q;$('dots').innerHTML=f.ans[f.n].map((a,i)=>`<i class="${a?'done':i===f.i?'now':''}"></i>`).join('')}
+  if(rows)$('rows').innerHTML=f.q.map((q,i)=>`<li><p>${esc(FQ[q].q)}${P==='xend'?`<em>Top answer: ${esc(FQ[q].a[0].t)}, ${FQ[q].a[0].p}</em>`:''}</p>${[0,1].map(n=>{
+    if(!(n<f.n||(n===f.n&&i<f.shown)))return'<div class="cell"></div>';
+    const a=f.ans[n][i],p=cellPts(i,n);
+    return`<div class="cell on${fresh&&n===f.n&&i===f.shown-1?' new':''}"><span>${a?esc(a.t):'No answer'}</span><b class="${p?'':'zero'}">${p}</b></div>`}).join('')}</li>`).join('');
+  fresh=false;
+}
+function fastPanel(focus){
+  const c=$('ctrl'),f=S.fast,P=S.phase,nm=n=>at(S.champ,f.who[n]),head=(m,p)=>`<p class="msg" role="status">${esc(m)}</p><p>${esc(p)}</p>`;
+  if(P==='xpick'){
+    const opt=n=>people(S.champ).map((x,i)=>`<option value="${i}"${i===f.who[n]?' selected':''}>${esc(x)}</option>`).join('');
+    c.innerHTML=head(`${fam(S.champ)}, pick your two`,'The second player gets a few extra seconds.')+`<form id="pick"><label>Goes first<select id="w0">${opt(0)}</select></label><label>Goes second<select id="w1">${opt(1)}</select></label><label>Speed<select id="secs"><option value="40">Typing pace, 40 and 45 seconds</option><option value="20">TV pace, 20 and 25 seconds</option><option value="60">Relaxed, 60 and 65 seconds</option></select></label><button>Ready</button></form>`;
+    $('secs').value=f.secs[0];
+    const solo=people(S.champ).length<2;
+    $('pick').onchange=e=>{
+      const was=[...f.who];f.who=[+$('w0').value,+$('w1').value];
+      if(!solo&&f.who[0]===f.who[1]){const k=e.target.id==='w0'?1:0;f.who[k]=was[1-k];$('w'+k).value=f.who[k]}
+      f.secs=[+$('secs').value,+$('secs').value+5];crowd();board();save()};
+    $('pick').onsubmit=e=>{e.preventDefault();mark();S.phase='xready';draw(true)};return;
+  }
+  if(P==='xready'){
+    c.innerHTML=(f.n?head(`${nm(1)}, come on back!`,`Same five questions, but you can’t repeat ${nm(0)}’s answers. You have ${f.secs[1]} seconds.`):head(`${nm(0)}, you’re first`,`${nm(1)}, leave the room and no listening! Five questions in ${f.secs[0]} seconds. Have your fastest typist at the keys.`))+'<button id="go">Start the clock</button>';
+    $('go').onclick=runTurn;if(focus)$('go').focus({preventScroll:true});return;
+  }
+  if(P==='xrun'){
+    // keep the same text box between questions so a phone keyboard stays open
+    if(!$('quick')){
+      c.innerHTML='<p class="msg" role="status" id="qm"></p><form class="ans" id="quick"><input id="guess" aria-label="Your answer" placeholder="Type fast!" maxlength="60" autocomplete="off" autocapitalize="off" enterkeyhint="next"><button>Next</button></form><button class="quiet" id="none">Pass</button>';
+      $('quick').onsubmit=e=>{e.preventDefault();const v=$('guess').value;if(/[a-z0-9]/i.test(v))quick(v)};
+      $('none').onclick=()=>quick(null);
+      for(const b of c.querySelectorAll('button'))b.onpointerdown=b.onmousedown=e=>e.preventDefault();
+    }
+    $('qm').textContent=note||`Go, ${nm(f.n)}!`;$('guess').value='';if(focus)$('guess').focus({preventScroll:true});return;
+  }
+  const total=ptsFor(0)+ptsFor(1);
+  if(P==='xend'){
+    c.innerHTML=(total>=GOAL?head('You did it!',`${fam(S.champ)} win the final round with ${total} points.`):head(`${total} points. So close!`,`${GOAL-total} more would have done it. ${fam(S.champ)} are still tonight’s champions.`))+'<button id="go">Play again</button>';
+    $('go').onclick=start;if(focus)$('go').focus({preventScroll:true});return;
+  }
+  const i=f.shown-1,a=i>=0?f.ans[f.n][i]:null,miss=a&&a.i<0;
+  c.innerHTML=head(f.shown?(a?`${nm(f.n)} said “${a.t}”`:`${nm(f.n)} ran out of time`):'Pencils down!',note||(f.shown<5?'Survey says…':f.n?'That’s all ten answers.':`Don’t let ${nm(1)} see this board.`))
+   +`<button id="go">${f.shown<5?'Show the next answer':f.n?'See the result':`Cover the board for ${esc(nm(1))}`}</button>`
+   +(miss?'<form class="ans" id="fix" style="margin:16px 0 0"><input id="again" aria-label="Same answer in other words" placeholder="Unfair? Word it differently" maxlength="60" autocomplete="off"><button class="quiet">Recheck</button></form>':'');
+  $('go').onclick=f.shown<5?reveal:afterShow;if(focus)$('go').focus({preventScroll:true});
+  if(miss)$('fix').onsubmit=e=>{e.preventDefault();const v=$('again').value;if(/[a-z0-9]/i.test(v))reword(v)};
+}
+
 // ---- drawing ----
 const LOOK=[
  [['#f2c09a','#7a3b1d','bob','#e5533d'],['#e3a87c','#2b1a14','short','#2f7d6b','stache'],['#f2c09a','#c9622a','curly','#5b4bc4'],['#f6cfae','#a14a22','pig','#ef7fa8','kid'],['#efbd97','#e9e4dc','bald','#3d6fb5','specs'],['#e3a87c','#4a2a18','bun','#d98b1f']],
@@ -234,8 +400,8 @@ function person([skin,hair,style,shirt,ex,ex2],up,mood){
   return`<svg class="${up?'up':''}" viewBox="0 ${kid?-22:0} 80 ${kid?112:112}" aria-hidden="true">${bk}<path d="M4 140V116Q4 74 28 70H52Q76 74 76 116V140Z" fill="${shirt}"/><path d="M52 70Q76 74 76 116V140H60V116Q64 86 52 70Z" fill="#0002"/><path d="M31 56H49V71Q40 82 31 71Z" fill="${skin}"/><path d="M31 62Q40 70 49 62V67Q40 74 31 67Z" fill="#0002"/><ellipse cx="40" cy="40" rx="21" ry="24" fill="${skin}"/><circle cx="27" cy="47" r="4" fill="#f0525a" opacity=".3"/><circle cx="53" cy="47" r="4" fill="#f0525a" opacity=".3"/><circle cx="32" cy="39" r="2.8" fill="#1c0d0a"/><circle cx="48" cy="39" r="2.8" fill="#1c0d0a"/>${g.includes('specs')?'<g fill="#fff4" stroke="#2a0a14" stroke-width="2"><circle cx="32" cy="39" r="7"/><circle cx="48" cy="39" r="7"/></g>':''}${mood<0?'<path d="M33 55Q40 49 47 55" fill="none" stroke="#5a1420" stroke-width="2.6" stroke-linecap="round"/>':'<path d="M31 49H49Q47 59 40 59T31 49" fill="#6b1222"/><path d="M33 49H47V52H33Z" fill="#fff"/>'}${g.includes('stache')?`<path d="M29 49Q34 43 40 46 46 43 51 49 45 50 40 48 35 50 29 49" fill="${hair}"/>`:''}${fr}</svg>`}
 function crowd(){
   for(const t of[0,1]){
-    const p=people(t),live=['buzz','face'].includes(S.phase)||S.turn===t,w=S.phase==='final'?S.champ:S.phase==='over'?S.won:null;
-    const idx=S.up&&live&&S.phase!=='steal'?S.up[t]%p.length:-1;
+    const p=people(t),X=isX()&&t===S.champ,live=['buzz','face'].includes(S.phase)||S.turn===t,w=S.phase==='xend'?(ptsFor(0)+ptsFor(1)>=GOAL?S.champ:null):S.phase==='final'?S.champ:S.phase==='over'?S.won:null;
+    const idx=X?(S.phase==='xend'?-1:S.fast.who[S.fast.n]):isX()?-1:S.up&&live&&S.phase!=='steal'?S.up[t]%p.length:-1;
     $('p'+t).innerHTML=p.map((_,i)=>person(LOOK[t][i],i===idx||(S.phase==='steal'&&S.turn===t),w==null||w===t?1:-1)).join('');
     $('p'+t).className='people'+(w===t?' cheer':'');
     $('f'+t).textContent=$('n'+t).textContent=fam(t);
@@ -244,8 +410,11 @@ function crowd(){
 }
 let shown=null;
 function board(){
-  const on=S.phase!=='setup'&&S.phase!=='final';
+  const on=S.phase!=='setup'&&S.phase!=='final'&&!isX();
+  $('run').hidden=$('rows').hidden=true;
+  for(const n of[0,1])$('s'+n).parentNode.style.background='';
   $('intro').hidden=on;$('q').hidden=$('tiles').hidden=!on;$('scores').hidden=S.phase==='setup';
+  if(isX()){shown=null;fastBoard();return}
   $('intro').firstElementChild.textContent=S.phase==='final'?`${fam(S.champ)} win!`:'Family face-off';
   $('intro').lastElementChild.textContent=S.phase==='final'?`Final score: ${fam(0)} ${S.score[0]}, ${fam(1)} ${S.score[1]}.`:'Two families, one survey board. Buzz in, name the most popular answers, and don’t get three strikes.';
   if(S.phase==='setup'){shown=null;return}
@@ -268,6 +437,7 @@ function board(){
 }
 function panel(focus){
   const c=$('ctrl'),t=S.turn,o=1-t,P=S.phase,say2=(m,p)=>`<p class="msg" role="status">${esc(m)}</p>${p?`<p>${esc(p)}</p>`:''}`;
+  if(isX()){fastPanel(focus);return}
   if(P==='setup'){
     c.innerHTML=`<form id="setup">${[0,1].map(i=>`<fieldset class="${i?'b':''}"><label>Family name<input id="fam${i}" maxlength="22" autocomplete="off" value="${esc(S.cfg.f[i])}"></label><label>Players, up to six, with commas<input id="mem${i}" maxlength="120" autocomplete="off" value="${esc(S.cfg.m[i])}"></label></fieldset>`).join('')}<label>Game length<select id="goal"><option value="150">Quick, first to 150</option><option value="300">Full show, first to 300</option><option value="500">Marathon, first to 500</option></select></label><button>Start the show</button></form>`;
     $('goal').value=S.cfg.goal;
@@ -284,9 +454,9 @@ function panel(focus){
   }
   if(P==='over'||P==='final'){
     const m=mult(),w=S.won;
-    c.innerHTML=P==='final'?say2('What a show!','Same families, new questions?')+'<button id="go">Play again</button>'
+    c.innerHTML=P==='final'?say2('Ready for the final round?','Two of you, five quick questions each, no repeats.')+'<div class="row"><button id="go">Play the final round</button><button id="again" class="quiet">New main game</button></div>'
      :say2({steal:`${fam(w)} steal it!`,hold:`No steal. ${fam(w)} keep the bank`,clear:`${fam(w)} clear the board!`}[S.how],m>1?`${S.bank} × ${m} = ${S.gain} points`:`${S.gain} points`)+`<button id="go">${S.champ!=null?'Crown the winners':`Start round ${S.round+1}`}</button>`;
-    $('go').onclick=P==='final'?start:next;if(focus)$('go').focus({preventScroll:true});return;
+    $('go').onclick=P==='final'?finalRound:next;if(P==='final')$('again').onclick=start;if(focus)$('go').focus({preventScroll:true});return;
   }
   const who=at(t,S.up[t]);
   const head=P==='steal'?say2(`${fam(t)}, steal it!`,note||'Talk it over. You get one answer.')
@@ -298,7 +468,7 @@ function panel(focus){
   $('none').onclick=()=>guess(null);
   if(focus)$('guess').focus({preventScroll:true});
 }
-function draw(focus){board();crowd();panel(focus);$('undo').disabled=!past.length;$('mute').textContent=mute?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',mute);$('fresh').hidden=S.phase==='setup';save()}
+function draw(focus){crowd();board();panel(focus);$('undo').disabled=!past.length;$('mute').textContent=mute?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',mute);$('fresh').hidden=S.phase==='setup';save()}
 
 // ---- sound and sparkle ----
 let ac;
@@ -307,6 +477,10 @@ function sound(k){
   if(mute)return;
   try{ac??=new AudioContext();ac.resume();
     if(k==='ding'){tone(1047,0,.7);tone(1568,.08,.8)}
+    if(k==='late'){tone(1047,.8,.7);tone(1568,.88,.8)}
+    if(k==='lateno')tone(110,.8,.5,'sawtooth',.16);
+    if(k==='no'){tone(150,0,.16,'square',.14);tone(150,.2,.22,'square',.14)}
+    if(k==='tick')tone(880,0,.09,'square',.06);
     if(k==='buzz')tone(330,0,.3,'square',.09);
     if(k==='x'){tone(98,0,.75,'sawtooth',.2);tone(104,0,.75,'square',.12)}
     if(k==='win')[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.35+i*.13,.35));
@@ -329,7 +503,7 @@ $('fresh').onclick=()=>{mark();S={phase:'setup',cfg:S.cfg};draw();scrollTo({top:
 addEventListener('keydown',e=>{if(S.phase!=='buzz'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const t={a:0,l:1}[e.key.toLowerCase()];if(t!=null){e.preventDefault();buzz(t)}});
 const boot=d=>{
   if(!d?.S)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(d?.S?.cfg&&(d.S.q==null||Q[d.S.q])){S=d.S;past=d.past||[];used=d.used||[];mute=!!d.mute}
+  if(d?.S?.cfg&&(d.S.q==null||Q[d.S.q])){S=d.S;past=d.past||[];used=d.used||[];fused=d.fused||[];mute=!!d.mute}
   draw();
 };
 const hot=window.claude?.hot;
