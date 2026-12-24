@@ -29,3 +29,11 @@ Single-file, straight-build architecture (`index.html`):
 - `render()` does a full rebuild of the board's DOM from `board` on every state change — no partial updates, no virtual DOM.
 - Player is always `X` and moves via click; computer is always `O` and moves automatically (random empty cell, ~300-500ms delay) via `computerMove()`/`setTimeout`.
 - Win/tie detection (`checkWinner()`, `isTie()`) and the win-line/confetti effects are plain functions, no framework.
+
+## Family face-off (`family-faceoff.html`)
+
+A separate two-family survey game, also one self-contained file (its only outside request is Google Fonts, with fallbacks). Not linked from `index.html`.
+
+- `S` holds all game state; `S.phase` moves through `setup → buzz → face → choose → play → steal → over → final`. `mark()` snapshots `S` for Undo before each change, then `draw()` re-renders.
+- Questions are the `Q` text block, one per line: `question|answer:points:other,accepted,wordings;…`, highest points first, at most 100 points a question.
+- `match()` judges typed answers (ignores filler words, endings and small typos).
