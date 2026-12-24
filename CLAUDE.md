@@ -36,5 +36,5 @@ A separate two-family survey game, also one self-contained file (its only outsid
 
 - `S` holds all game state; `S.phase` moves through `setup → buzz → face → choose → play → steal → over → final`, then the optional final round `xpick → xready → xrun → xshow` (`xready` to `xshow` once per player) `→ xend`, with its state in `S.fast`. `mark()` snapshots `S` for Undo before each change, then `draw()` re-renders.
 - Questions are the `Q` text block, one per line: `question|answer:points:other,accepted,wordings;…`, highest points first, at most 100 points a question.
-- Final round questions are a separate block, `FQ`, in the same format.
+- Final round questions are a separate block, `FQ`, in the same format. Keep top answers at 40 or below and the five highest under 200 combined, so the first player can never win alone.
 - `match()` judges typed answers (ignores filler words, endings and small typos).
