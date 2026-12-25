@@ -36,3 +36,4 @@ A separate, self-contained game in the same single-file style. Open the file dir
 
 - `TUNES` holds the built-in public-domain melodies as `pitch:beats` strings, played with Web Audio. Players can also add their own audio files, which stay in the browser.
 - Game state lives in one object, `g`; `update()` refreshes the page from it.
+- "Spotify night" mode (`night` state, saved in `localStorage`) deals cards from pasted titles and times clips. The host plays the music in Spotify; the page never talks to Spotify.

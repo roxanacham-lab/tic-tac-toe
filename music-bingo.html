@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Music bingo</title>
-<meta name="claude:search" content="A music bingo game, like name that tune on a bingo card. Song titles fill the card; press the record to hear a few seconds of a tune, then tap its title and race a computer rival to a full line. Comes with 34 classic melodies and can use your own audio files. Yellow and red seventies record player look.">
+<meta name="claude:search" content="A music bingo game, like name that tune on a bingo card. Song titles fill the card; press the record to hear a few seconds of a tune, then tap its title and race a computer rival to a full line. Comes with 34 classic melodies and can use your own audio files. A Spotify night mode makes cards from pasted song titles for a group, with a timer while the host plays the music elsewhere. Yellow and red seventies record player look.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Shrikhand&display=swap">
 <style>
 :root{color-scheme:light;--bg:#ffc629;--ink:#33132f;--red:#d92f27;--paper:#fff;--pink:#ffd3dc;--wood:#a8481f}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
 main{max-width:1080px;margin:auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px 28px;align-items:start}
 header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
@@ -52,6 +53,12 @@ button:disabled{opacity:.45;cursor:default}
 .own{grid-column:1/-1;border-top:3px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:center}
 .file{display:inline-flex;align-items:center;position:relative}
 .file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:16px}
+textarea{width:100%;min-height:150px;font:16px/1.4 Outfit,system-ui,sans-serif;border:2px solid var(--ink);border-radius:10px;padding:10px;background:var(--paper);color:var(--ink)}
+.night{grid-column:1/-1;border-top:3px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px;align-items:start}
+.night p{margin-bottom:10px}.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#played{display:flex;flex-wrap:wrap;gap:6px}
+#played button{font-size:15px;overflow-wrap:anywhere;text-align:left}
+#played [aria-pressed=true]{background:var(--ink);color:#fff}
 #mine{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
 #mine button{font-size:15px;overflow-wrap:anywhere}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
@@ -64,7 +71,7 @@ main{grid-template-columns:minmax(0,1fr);gap:16px}
 .rival{grid-column:1/-1;margin-top:20px}
 #card{gap:4px;padding:6px}#card button{aspect-ratio:1;padding:2px}
 #card.n5{gap:3px;padding:4px}#card.n5 button{font-size:10.5px;letter-spacing:-.04em;padding:0;hyphens:auto}
-.own{grid-template-columns:minmax(0,1fr)}
+.own,.night{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -74,6 +81,7 @@ main{grid-template-columns:minmax(0,1fr);gap:16px}
 <header>
   <h1>Music bingo</h1>
   <div class="opts">
+    <label>Game<select id="mode"><option value="solo">Against Dot</option><option value="night">Spotify night</option></select></label>
     <label>Clip length<select id="secs"><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="8">8 seconds</option></select></label>
     <label>Card size<select id="size"><option value="3">3 by 3</option><option value="4" selected>4 by 4</option><option value="5">5 by 5</option></select></label>
     <button id="fresh">New card</button>
@@ -87,10 +95,16 @@ main{grid-template-columns:minmax(0,1fr);gap:16px}
   </div>
   <p id="status" role="status"></p>
   <div><button id="none">Not on my card</button><button id="again" hidden>Play again</button></div>
-  <div class="rival"><div id="mini" aria-hidden="true"></div><div><h2>Your rival, Disco Dot</h2><p id="dot"></p></div></div>
+  <div class="rival" id="rival"><div id="mini" aria-hidden="true"></div><div><h2>Your rival, Disco Dot</h2><p id="dot"></p></div></div>
 </section>
 <section id="card" aria-label="Your bingo card"></section>
-<section class="own">
+<section class="night" id="night" hidden>
+  <div><h2>Songs for tonight</h2><p>Paste one title per line. Send the same list to everyone, so each phone deals its own card from it.</p>
+    <label for="titles">Song titles</label><textarea id="titles" spellcheck="false"></textarea>
+    <div class="row"><button id="use">Deal a card</button><button id="copy">Copy list</button></div><p id="listmsg" role="status"></p></div>
+  <div><h2>Host's checklist</h2><p id="tally"></p><div id="played"></div></div>
+</section>
+<section class="own" id="own">
   <div><h2>Play with your own songs</h2><p id="ownmsg">Choose audio files from this device and their file names become the titles on the card. They stay on your device, and you pick them again next visit.</p></div>
   <div class="file">Add songs<input type="file" id="files" accept="audio/*" multiple aria-label="Add songs"></div>
   <div id="mine"></div>
@@ -162,6 +176,8 @@ function lines(n) {
 const winLine = (marks, n) => lines(n).find((l) => l.every((i) => marks[i]));
 
 function newGame() {
+  if ($("mode").value === "night") return newNight();
+  showMode();
   stopClip();
   clearConfetti();
   const n = +$("size").value, cells = n * n;
@@ -212,6 +228,7 @@ function update() {
 }
 
 function pressPlay() {
+  if ($("mode").value === "night") return nightTimer();
   if (g.phase === "over") return;
   if (g.phase === "ready") {
     // Once every song has been heard, bring back the ones still open on either card.
@@ -332,14 +349,19 @@ async function playClip(song) {
     update();
     return;
   }
+  spin(secs, stopClip);
+}
+function spin(secs, done, each) {
   $("deck").classList.add("on");
   const t0 = performance.now();
   const tick = () => {
-    $("fill").style.width = Math.min(100, (performance.now() - t0) / secs / 10) + "%";
+    const t = (performance.now() - t0) / 1000;
+    $("fill").style.width = Math.min(100, (t / secs) * 100) + "%";
+    each?.(Math.max(1, Math.ceil(secs - t)));
     frame = requestAnimationFrame(tick);
   };
   tick();
-  timer = setTimeout(stopClip, secs * 1000 + 60);
+  timer = setTimeout(done, secs * 1000 + 60);
 }
 function stopClip() {
   clipId++;
@@ -389,6 +411,100 @@ function listSongs() {
   }));
 }
 
+/* Spotify night: the host plays the music elsewhere; this page deals cards, times clips and keeps the checklist. */
+const FREE = "Free";
+let night = { titles: [], n: 4, card: [], marks: [], played: [] };
+
+function showMode() {
+  const on = $("mode").value === "night";
+  try { localStorage.setItem("bingo-mode", $("mode").value); } catch {}
+  $("night").hidden = !on;
+  $("own").hidden = $("rival").hidden = on;
+  if (on) $("none").hidden = $("again").hidden = true;
+}
+const saveNight = () => { try { localStorage.setItem("bingo-night", JSON.stringify(night)); } catch {} };
+
+function newNight() {
+  stopClip();
+  clearConfetti();
+  const n = +$("size").value, cells = n * n, free = n === 5 ? 12 : -1;
+  const need = free < 0 ? cells : cells - 1;
+  const enough = night.titles.length >= need;
+  night.n = n;
+  night.card = enough ? shuffle(night.titles).slice(0, need) : Array(need).fill("");
+  if (free >= 0) night.card.splice(free, 0, FREE);
+  night.marks = night.card.map((_, i) => enough && i === free);
+  drawNight();
+  $("status").textContent = enough ? "Start a song in Spotify, then press the record for the countdown."
+    : `Paste at least ${need} song titles below to fill this card. You have ${night.titles.length}.`;
+}
+function drawNight() {
+  showMode();
+  const c = $("card");
+  c.className = "n" + night.n;
+  c.style.gridTemplateColumns = `repeat(${night.n},minmax(0,1fr))`;
+  c.replaceChildren(...night.card.map((title, i) => {
+    const b = document.createElement("button");
+    b.textContent = title;
+    if (!title) b.setAttribute("aria-label", "Empty square");
+    b.disabled = !title || (night.n === 5 && i === 12);
+    b.onclick = () => {
+      const had = winLine(night.marks, night.n);
+      night.marks[i] = !night.marks[i];
+      const won = winLine(night.marks, night.n);
+      markNight();
+      if (won && !had) {
+        $("status").textContent = "Bingo! Shout it out, then read your line to the host.";
+        confetti();
+      } else if (had && !won) $("status").textContent = "Tap the titles you hear.";
+    };
+    return b;
+  }));
+  $("played").replaceChildren(...[...night.titles].sort((a, b) => a.localeCompare(b)).map((t) => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    b.onclick = () => {
+      night.played = night.played.includes(t) ? night.played.filter((x) => x !== t) : [...night.played, t];
+      b.setAttribute("aria-pressed", night.played.includes(t));
+      markNight();
+    };
+    b.setAttribute("aria-pressed", night.played.includes(t));
+    return b;
+  }));
+  $("plabel").textContent = "Timer";
+  $("play").disabled = false;
+  markNight();
+}
+function markNight() {
+  const line = winLine(night.marks, night.n);
+  [...$("card").children].forEach((b, i) => {
+    b.className = line?.includes(i) ? "win" : night.marks[i] ? "hit" : "";
+    b.setAttribute("aria-pressed", night.marks[i]);
+  });
+  $("tally").textContent = night.titles.length
+    ? `Tick each song as you play it, then check the winner's line against the ticks. Played ${night.played.length} of ${night.titles.length}.`
+    : "Your songs will be listed here to tick off as you play them.";
+  saveNight();
+}
+function nightTimer() {
+  stopClip();
+  $("status").textContent = "Listen up!";
+  spin(+$("secs").value, () => {
+    stopClip();
+    $("plabel").textContent = "Timer";
+    $("status").textContent = "Pause the song! Tap the title if it's on your card.";
+  }, (left) => { $("plabel").textContent = left; });
+}
+function useTitles() {
+  const rows = $("titles").value.split("\n").map((t) => t.replace(/^\s*\d+[.)]\s+/, "").trim()).filter(Boolean);
+  const links = rows.filter((t) => /^(https?:|spotify:)/.test(t)).length;
+  const titles = [...new Set(rows.filter((t) => !/^(https?:|spotify:)/.test(t)))];
+  night.titles = titles;
+  night.played = night.played.filter((t) => titles.includes(t));
+  $("listmsg").textContent = links ? `Skipped ${links} Spotify link${links > 1 ? "s" : ""}. The card needs song titles.` : `${titles.length} songs ready.`;
+  newNight();
+}
+
 /* Confetti */
 let bits = [], fall;
 function clearConfetti() {
@@ -418,15 +534,36 @@ function confetti() {
 $("play").onclick = pressPlay;
 $("none").onclick = () => answer(-1);
 $("fresh").onclick = $("again").onclick = newGame;
-$("size").onchange = newGame;
+$("size").onchange = $("mode").onchange = newGame;
+$("use").onclick = useTitles;
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("titles").value);
+    $("listmsg").textContent = "List copied.";
+  } catch {
+    $("titles").select();
+    $("listmsg").textContent = "Copying is blocked here. The list is selected, so copy it yourself.";
+  }
+};
 $("files").onchange = (e) => { addSongs(e.target.files); e.target.value = ""; };
 
 const hot = window.claude?.hot;
-hot?.snapshot(() => ({ g: own.length ? null : g, secs: $("secs").value, size: $("size").value }));
+hot?.snapshot(() => ({ g: own.length ? null : g, secs: $("secs").value, size: $("size").value, mode: $("mode").value, titles: $("titles").value }));
 const start = (d) => {
   if (d?.secs) $("secs").value = d.secs;
   if (d?.size) $("size").value = d.size;
-  if (d?.g?.pool.every(findSong)) { g = d.g; buildCard(); update(); } else newGame();
+  try {
+    if (localStorage.getItem("bingo-mode") === "night") $("mode").value = "night";
+    const saved = JSON.parse(localStorage.getItem("bingo-night"));
+    if (Array.isArray(saved?.titles) && Array.isArray(saved.card)) night = saved;
+  } catch {}
+  if (d?.mode) $("mode").value = d.mode;
+  $("titles").value = d?.titles ?? night.titles.join("\n");
+  if ($("mode").value === "night" && night.card.some(Boolean)) {
+    $("size").value = night.n;
+    drawNight();
+    $("status").textContent = "Tap the titles you hear.";
+  } else if ($("mode").value === "solo" && d?.g?.pool.every(findSong)) { g = d.g; buildCard(); update(); } else newGame();
 };
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }
