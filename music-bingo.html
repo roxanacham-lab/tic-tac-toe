@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Music bingo</title>
-<meta name="claude:search" content="A music bingo game, like name that tune on a bingo card. Song titles fill the card; press the record to hear a few seconds of a tune, then tap its title and race a computer rival to a full line. Comes with 34 classic melodies and can use your own audio files. A Spotify night mode makes cards from a built-in list of 51 pop hits or pasted song titles for a group, with a timer while the host plays the music elsewhere. Yellow and red seventies record player look.">
+<meta name="claude:search" content="A music bingo game, like name that tune on a bingo card. Song titles fill the card; press the record to hear a few seconds of a tune, then tap its title and race a computer rival to a full line. Comes with 34 classic melodies and can use your own audio files. A Spotify night mode makes cards from a built-in list of 100 classic hits or pasted song titles for a group, with a timer while the host plays the music elsewhere. Yellow and red seventies record player look.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Shrikhand&display=swap">
 <style>
@@ -417,60 +417,112 @@ function listSongs() {
 /* Spotify night: the host plays the music elsewhere; this page deals cards, times clips and keeps the checklist. */
 // The list everyone starts with; a pasted list replaces it on that device.
 const PLAYLIST = [
-  "I'm Gonna Be (500 Miles)",
-  "Under Pressure",
-  "Don't Stop Believin'",
-  "Ice Ice Baby",
-  "Man in the Mirror",
-  "9 to 5",
-  "What's Up?",
-  "Sweet Child O' Mine",
-  "Pour Some Sugar On Me",
-  "The Story",
-  "Gonna Make You Sweat (Everybody Dance Now)",
-  "Gold Digger",
-  "Higher Love",
-  "Temperature",
-  "Whoomp! There It Is",
+  "Jailhouse Rock",
+  "Hotel California",
+  "Billie Jean",
   "Bohemian Rhapsody",
-  "Papa Don't Preach",
-  "Pump Up The Jam",
-  "Eye of the Tiger",
-  "Hit Me With Your Best Shot",
-  "Wannabe",
-  "We Are The Champions",
-  "Dancing Queen",
-  "Build Me up Buttercup",
-  "Waka Waka",
-  "Walk on By",
-  "Say So",
-  "I'm Still Standing",
-  "Waterfalls",
-  "I Think We're Alone Now",
-  "Hold On",
+  "Let It Be",
+  "(I Can't Get No) Satisfaction",
   "Africa",
-  "We Didn't Start the Fire",
-  "Call On Me",
-  "Enjoy the Silence",
-  "SexyBack",
-  "Stronger",
-  "Mo Money Mo Problems",
-  "I'm Coming Out",
-  "No Diggity",
-  "I Took A Pill In Ibiza",
-  "Chains",
-  "Islands In the Stream",
-  "Ghetto Supastar",
-  "Beautiful Girls",
-  "She Wolf",
-  "Moules frites",
-  "No Scrubs",
-  "Paper Planes",
-  "Blister In The Sun",
-  "The Promise"
+  "More Than a Feeling",
+  "Stayin' Alive",
+  "Smells Like Teen Spirit",
+  "Every Breath You Take",
+  "Stand By Me",
+  "Nothing Compares 2 U",
+  "Imagine",
+  "Let Me Rock",
+  "I Was Made For Lovin' You",
+  "Beat It",
+  "Whole Lotta Love",
+  "Take on Me",
+  "Under the Bridge",
+  "Gangsta's Paradise",
+  "Sweet Child O' Mine",
+  "I Will Always Love You",
+  "Fast Car",
+  "Wonderful World (Sam Cooke)",
+  "Purple Rain",
+  "Hound Dog",
+  "Girls Just Want to Have Fun",
+  "Hey Jude",
+  "Who's Your Mama",
+  "Sweet Caroline",
+  "Ain't No Mountain High Enough",
+  "Losing My Religion",
+  "Pancho and Lefty",
+  "Crying Now",
+  "Respect",
+  "Here Comes The Sun",
+  "September",
+  "Inferno",
+  "The Problem Is...",
+  "Stairway to Heaven",
+  "When I'm Blue",
+  "Don't Stop Believin'",
+  "Note from Aberdeen",
+  "Sultans Of Swing",
+  "Eye of the Tiger",
+  "Like a Virgin",
+  "In the Air Tonight",
+  "Restless",
+  "Superstition",
+  "I'll Be Missing You",
+  "Livin' On A Prayer",
+  "Don't Stop 'Til You Get Enough",
+  "Strange Curse",
+  "Highway to Hell",
+  "Summer Of '69",
+  "Morfydd!",
+  "I Want To Hold Your Hand",
+  "A Whiter Shade of Pale",
+  "I Want to Know What Love Is",
+  "Sorrow",
+  "I Will Survive",
+  "Ain't No Sunshine",
+  "Careless Whisper",
+  "Let's Stay Together",
+  "Paint It, Black",
+  "Bridge Over Troubled Water",
+  "Let Them Be",
+  "Light It",
+  "Oceans",
+  "Don't Speak",
+  "Killing Me Softly With His Song",
+  "Johnny B. Goode",
+  "Feels Like The First Time",
+  "Shakespeare in Love",
+  "Strangers",
+  "Too Much",
+  "Have You Ever Seen The Rain",
+  "(Sittin' On) the Dock of the Bay",
+  "Wonderwall",
+  "Should I Stay or Should I Go",
+  "What A Wonderful World (Armstrong)",
+  "Move On",
+  "Go Your Own Way",
+  "Somebody To Love",
+  "Keep Love Alive",
+  "Listen to the Music",
+  "My Girl",
+  "Piano Man",
+  "Iteration 28",
+  "Midwest",
+  "Another Brick In The Wall, Pt. 2",
+  "Sweet Home Alabama",
+  "Hit the Road Jack",
+  "Up To The Top",
+  "Sugar, Sugar",
+  "Midnight Train",
+  "Wake Me Up Before You Go-Go",
+  "Don't Go Breaking My Heart",
+  "These Boots Are Made For Walkin'"
 ];
+const LIST_ID = "top-100"; // change this with PLAYLIST, so devices holding an older built-in list move to the new one
+// Saves made before LIST_ID existed: recognise the first built-in list by its length and opening song.
+const isFirstList = (titles) => titles.length === 51 && titles[0] === "I'm Gonna Be (500 Miles)";
 const FREE = "Free";
-let night = { titles: PLAYLIST, n: 4, card: [], marks: [], played: [] };
+let night = { list: LIST_ID, titles: PLAYLIST, n: 4, card: [], marks: [], played: [] };
 
 function showMode() {
   const on = $("mode").value === "night";
@@ -557,6 +609,7 @@ function useTitles() {
   const links = rows.filter((t) => /^(https?:|spotify:)/.test(t)).length;
   const titles = [...new Set(rows.filter((t) => !/^(https?:|spotify:)/.test(t)))];
   night.titles = titles;
+  night.list = titles.join("\n") === PLAYLIST.join("\n") ? LIST_ID : "own";
   night.played = night.played.filter((t) => titles.includes(t));
   $("listmsg").textContent = links ? `Skipped ${links} Spotify link${links > 1 ? "s" : ""}. The card needs song titles.` : `${titles.length} songs ready.`;
   newNight();
@@ -613,10 +666,13 @@ const start = (d) => {
   try {
     if (localStorage.getItem("bingo-mode") !== "solo") $("mode").value = "night";
     const saved = JSON.parse(localStorage.getItem("bingo-night"));
-    if (saved?.titles?.length && Array.isArray(saved.card)) night = saved;
+    if (saved?.titles?.length && Array.isArray(saved.card)) {
+      const list = saved.list ?? (isFirstList(saved.titles) ? "first" : "own");
+      if (list === "own" || list === LIST_ID) night = { ...saved, list };
+    }
   } catch {}
   if (d?.mode) $("mode").value = d.mode;
-  $("titles").value = d?.titles ?? night.titles.join("\n");
+  $("titles").value = d?.titles && !isFirstList(d.titles.split("\n")) ? d.titles : night.titles.join("\n");
   if ($("mode").value === "night" && night.card.some(Boolean)) {
     $("size").value = night.n;
     drawNight();
