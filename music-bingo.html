@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Music bingo</title>
+<meta name="claude:search" content="A music bingo game, like name that tune on a bingo card. Song titles fill the card; press the record to hear a few seconds of a tune, then tap its title and race a computer rival to a full line. Comes with 34 classic melodies and can use your own audio files. Yellow and red seventies record player look.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffc629;--ink:#33132f;--red:#d92f27;--paper:#fff;--pink:#ffd3dc;--wood:#a8481f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px 28px;align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+h1{font:400 clamp(34px,6vw,52px)/1.05 Shrikhand,Georgia,serif;margin:0}
+h2{font-size:18px;margin:0 0 6px}
+p{margin:0}
+.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{font-size:14px;font-weight:600;display:grid;gap:3px}
+select,button,.file{font:600 16px Outfit,system-ui,sans-serif;min-height:44px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);padding:8px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:4px solid var(--red);outline-offset:3px}
+.deck{background:linear-gradient(#c9602c,var(--wood));border:3px solid var(--ink);border-radius:22px;padding:18px;position:relative;box-shadow:0 8px 0 var(--ink)}
+#play{display:block;width:84%;aspect-ratio:1;border-radius:50%;padding:0;border:0;position:relative;background:repeating-radial-gradient(circle,#2a1127 0 3px,#43203e 4px 5px)}
+#play:disabled{opacity:1}
+#play span{position:absolute;inset:31%;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:17px;line-height:1.1}
+#play i{position:absolute;inset:4%;border-radius:50%;background:conic-gradient(transparent 0 8%,#fff3 13%,transparent 18% 58%,#fff3 63%,transparent 68%)}
+.arm{position:absolute;right:26px;top:26px;width:10px;height:52%;border-radius:6px;background:linear-gradient(90deg,#fff,#c9b9c4);transform-origin:50% 6px;transform:rotate(4deg);transition:transform .3s;pointer-events:none}
+.arm::before{content:"";position:absolute;left:-9px;top:-8px;width:28px;height:28px;border-radius:50%;background:var(--ink)}
+.arm::after{content:"";position:absolute;left:-4px;bottom:-6px;width:18px;height:24px;border-radius:4px;background:var(--ink)}
+.on .arm{transform:rotate(24deg)}
+.on #play i{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.bar{height:8px;border-radius:4px;background:#33132f66;margin-top:16px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--bg)}
+#status{font-size:19px;font-weight:700;line-height:1.3;min-height:3.9em;margin-top:22px;overflow-wrap:anywhere}
+#none,#again{width:100%}
+#again{background:var(--red);color:#fff;margin-top:10px}
+#card{display:grid;gap:7px;background:var(--red);border:3px solid var(--ink);border-radius:18px;padding:10px;box-shadow:0 8px 0 var(--ink)}
+#card button{aspect-ratio:1.18;border:0;border-radius:9px;padding:5px;font-size:clamp(13px,1.8vw,18px);line-height:1.12;overflow:hidden;overflow-wrap:anywhere;position:relative}
+#card.n5 button{font-size:clamp(13px,1.5vw,15px)}
+#card button:disabled{opacity:1}
+#card .hit{background:var(--bg)}
+#card .hit::after{content:"";position:absolute;inset:8%;border:4px solid var(--red);border-radius:50%;opacity:.55}
+#card .win{background:var(--ink);color:#fff}
+#card .bad{background:var(--pink);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.rival{display:flex;gap:16px;align-items:center;margin-top:24px}
+#mini{display:grid;gap:3px;width:84px;flex:none}
+#mini i{aspect-ratio:1;background:var(--paper);border-radius:3px}
+#mini .hit{background:var(--red)}#mini .win{background:var(--ink)}
+.own{grid-column:1/-1;border-top:3px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:center}
+.file{display:inline-flex;align-items:center;position:relative}
+.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:16px}
+#mine{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+#mine button{font-size:15px;overflow-wrap:anywhere}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:640px){
+main{grid-template-columns:minmax(0,1fr);gap:16px}
+.side{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:0 14px;align-items:start}
+.deck{padding:12px;border-radius:16px;grid-row:1/4}.arm{right:14px;top:16px}
+#play span{font-size:14px}.bar{margin-top:10px}
+#status{font-size:16px;margin:0 0 6px}
+.rival{grid-column:1/-1;margin-top:20px}
+#card{gap:4px;padding:6px}#card button{aspect-ratio:1;padding:2px}
+#card.n5{gap:3px;padding:4px}#card.n5 button{font-size:11px;letter-spacing:-.03em;padding:1px;hyphens:auto}
+.own{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Music bingo</h1>
+  <div class="opts">
+    <label>Clip length<select id="secs"><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="8">8 seconds</option></select></label>
+    <label>Card size<select id="size"><option value="3">3 by 3</option><option value="4" selected>4 by 4</option><option value="5">5 by 5</option></select></label>
+    <button id="fresh">New card</button>
+  </div>
+</header>
+<section class="side" aria-label="Record player">
+  <div class="deck" id="deck">
+    <button id="play"><i></i><span id="plabel">Play</span></button>
+    <div class="arm"></div>
+    <div class="bar"><div id="fill"></div></div>
+  </div>
+  <p id="status" role="status"></p>
+  <div><button id="none">Not on my card</button><button id="again" hidden>Play again</button></div>
+  <div class="rival"><div id="mini" aria-hidden="true"></div><div><h2>Your rival, Disco Dot</h2><p id="dot"></p></div></div>
+</section>
+<section id="card" aria-label="Your bingo card"></section>
+<section class="own">
+  <div><h2>Play with your own songs</h2><p id="ownmsg">Choose audio files from this device and their file names become the titles on the card. They stay on your device, and you pick them again next visit.</p></div>
+  <div class="file">Add songs<input type="file" id="files" accept="audio/*" multiple aria-label="Add songs"></div>
+  <div id="mine"></div>
+</section>
+</main>
+<canvas id="confetti"></canvas>
+<script>
+{
+// Title, beats per minute, melody. A note is pitch:beats (1 beat if left out); r is a rest.
+const TUNES = [
+["Twinkle, Twinkle, Little Star",130,"c4 c4 g4 g4 a4 a4 g4:2 f4 f4 e4 e4 d4 d4 c4:2"],
+["Jingle Bells",190,"e4 e4 e4:2 e4 e4 e4:2 e4 g4 c4:1.5 d4:.5 e4:4 f4 f4 f4:1.5 f4:.5 f4 e4 e4 e4:.5 e4:.5 e4 d4 d4 e4 d4:2 g4:2"],
+["Happy Birthday",125,"g4:.75 g4:.25 a4 g4 c5 b4:2 g4:.75 g4:.25 a4 g4 d5 c5:2 g4:.75 g4:.25 g5 e5 c5 b4 a4:2"],
+["Ode to Joy",150,"e4 e4 f4 g4 g4 f4 e4 d4 c4 c4 d4 e4 e4:1.5 d4:.5 d4:2"],
+["Für Elise",140,"e5:.5 d#5:.5 e5:.5 d#5:.5 e5:.5 b4:.5 d5:.5 c5:.5 a4:1.5 c4:.5 e4:.5 a4:.5 b4:1.5 e4:.5 g#4:.5 b4:.5 c5:1.5 e4:.5"],
+["Frère Jacques",150,"c4 d4 e4 c4 c4 d4 e4 c4 e4 f4 g4:2 e4 f4 g4:2 g4:.5 a4:.5 g4:.5 f4:.5 e4 c4"],
+["Mary Had a Little Lamb",150,"e4 d4 c4 d4 e4 e4 e4:2 d4 d4 d4:2 e4 g4 g4:2"],
+["Row, Row, Row Your Boat",330,"c4:3 c4:3 c4:2 d4 e4:3 e4:2 d4 e4:2 f4 g4:6 c5 c5 c5 g4 g4 g4 e4 e4 e4 c4 c4 c4"],
+["London Bridge",150,"g4:1.5 a4:.5 g4 f4 e4 f4 g4:2 d4 e4 f4:2 e4 f4 g4:2"],
+["Amazing Grace",120,"g3 c4:2 e4:.5 c4:.5 e4:2 d4 c4:2 a3 g3:2 g3 c4:2 e4:.5 c4:.5 e4:2 d4 g4:5"],
+["Silent Night",120,"g4:1.5 a4:.5 g4 e4:3 g4:1.5 a4:.5 g4 e4:3 d5:2 d5 b4:3 c5:2 c5 g4:3"],
+["Deck the Halls",170,"g5:1.5 f5:.5 e5 d5 c5 d5 e5 c5 d5:.5 e5:.5 f5:.5 d5:.5 e5:1.5 d5:.5 c5 b4 c5:2"],
+["We Wish You a Merry Christmas",170,"g4 c5 c5:.5 d5:.5 c5:.5 b4:.5 a4 a4 a4 d5 d5:.5 e5:.5 d5:.5 c5:.5 b4 g4 g4 e5 e5:.5 f5:.5 e5:.5 d5:.5 c5 a4 g4:.5 g4:.5 a4 d5 b4 c5:2"],
+["Joy to the World",190,"c5:2 b4:1.5 a4:.5 g4:3 f4 e4:2 d4:2 c4:3 g4 a4:3 a4 b4:3 b4 c5:4"],
+["When the Saints Go Marching In",200,"c4 e4 f4 g4:5 c4 e4 f4 g4:5 c4 e4 f4 g4:2 e4:2 c4:2 e4:2 d4:4"],
+["Oh! Susanna",160,"c4:.5 d4:.5 e4 g4 g4:1.5 a4:.5 g4 e4 c4:1.5 d4:.5 e4 e4 d4 c4 d4:3"],
+["Yankee Doodle",240,"c5 c5 d5 e5 c5 e5 d5 g4 c5 c5 d5 e5 c5:2 b4:2 c5 c5 d5 e5 f5 e5 d5 c5 b4 g4 a4 b4 c5:2 c5:2"],
+["Pop Goes the Weasel",360,"g3 c4:2 c4 d4:2 d4 e4 g4 e4 c4:2 g3 c4:2 c4 d4:2 d4 e4:3 c4:2 g3 c4:2 c4 d4:2 d4 e4 g4 e4 c4:3 a4:3 d4:2 f4 e4:3 c4:3"],
+["Eine kleine Nachtmusik",140,"g4 r:.5 d4:.5 g4 r:.5 d4:.5 g4:.5 d4:.5 g4:.5 b4:.5 d5 r c5 r:.5 a4:.5 c5 r:.5 a4:.5 c5:.5 a4:.5 f#4:.5 a4:.5 d4 r"],
+["Beethoven's Fifth",210,"g4:.5 g4:.5 g4:.5 d#4:3.5 r:.5 f4:.5 f4:.5 f4:.5 d4:4 r:.5 g4:.5 g4:.5 g4:.5 d#4:.5 g#4:.5 g#4:.5 g#4:.5 g4:.5 d#5:.5 d#5:.5 d#5:.5 c5:3"],
+["William Tell Overture",140,"g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 c5:.5 d5:.5 e5:.5 g4:.25 g4:.25 g4:.5 g4:.25 g4:.25 c5:.5 e5:.25 e5:.25 d5:.5 b4:.5 g4:.5"],
+["In the Hall of the Mountain King",160,"a3:.5 b3:.5 c4:.5 d4:.5 e4:.5 c4:.5 e4 d#4:.5 b3:.5 d#4 d4:.5 a#3:.5 d4 a3:.5 b3:.5 c4:.5 d4:.5 e4:.5 c4:.5 e4:.5 a4:.5 g4:.5 e4:.5 c4:.5 e4:.5 g4:2"],
+["The Can-Can",170,"c4:2 d4:.5 f4:.5 e4:.5 d4:.5 g4 g4 g4:.5 a4:.5 e4:.5 f4:.5 d4 d4 d4:.5 f4:.5 e4:.5 d4:.5 c4:.5 c5:.5 b4:.5 a4:.5 g4:.5 f4:.5 e4:.5 d4:.5"],
+["Brahms' Lullaby",105,"e4:.5 e4:.5 g4:1.5 e4:.5 e4 g4:2 e4:.5 g4:.5 c5 b4:1.5 a4:.5 a4 g4 d4:.5 e4:.5 f4 d4 d4:.5 e4:.5 f4:2"],
+["Greensleeves",170,"a4 c5:2 d5 e5:1.5 f#5:.5 e5 d5:2 b4 g4:1.5 a4:.5 b4 c5:2 a4 a4:1.5 g#4:.5 a4 b4:2 g#4 e4:2"],
+["Camptown Races",230,"g4 g4 e4 g4 a4 g4 e4:2 e4 d4:3 e4 d4:3 g4 g4 e4 g4 a4 g4 e4:2 d4:2 e4 d4 c4:4"],
+["Old MacDonald Had a Farm",190,"c5 c5 c5 g4 a4 a4 g4:2 e5 e5 d5 d5 c5:3 g4 c5 c5 c5 g4 a4 a4 g4:2 e5 e5 d5 d5 c5:4"],
+["Itsy Bitsy Spider",370,"g3 c4:2 c4 c4:2 d4 e4:3 e4:2 e4 d4:2 c4 d4:2 e4 c4:6 e4:3 e4:2 f4 g4:6 f4:2 e4 f4:2 g4 e4:6"],
+["Auld Lang Syne",125,"g3 c4:1.5 c4:.5 c4 e4 d4:1.5 c4:.5 d4 e4 c4:1.5 c4:.5 e4 g4 a4:3"],
+["B-I-N-G-O",240,"g3 c4 c4 g3 g3 a3 a3 g3 g3 c4 c4 d4 d4 e4:2 c4:2 e4:2 e4:2 f4 f4 f4:2 d4:2 d4:2 e4 e4 e4:2"],
+["Here Comes the Bride",105,"c4 f4:.75 f4:.25 f4:2 c4 g4:.75 e4:.25 f4:2 c4 f4:.75 a#4:.25 a#4 a4:.75 g4:.25 f4 e4:.75 f4:.25 g4:2"],
+["Take Me Out to the Ball Game",190,"c4:2 c5 a4 g4 e4 g4:3 d4:3 c4:2 c5 a4 g4 e4 g4:6"],
+["The Entertainer",82,"d4:.25 d#4:.25 e4:.25 c5:.5 e4:.25 c5:.5 e4:.25 c5:1.25 c5:.25 d5:.25 d#5:.25 e5:.25 c5:.25 d5:.25 e5:.5 b4:.25 d5:.5 c5:1"],
+["Swan Lake",110,"e5:2 a4:.5 b4:.5 c5:.5 d5:.5 e5:1.5 c5:.5 e5:1.5 c5:.5 e5:1.5 a4:.5 c5:.5 a4:.5 f4:.5 c5:.5 a4:2"],
+].map(([title, bpm, notes]) => ({ title, bpm, notes }));
+
+const RIVAL_SKILL = 0.7; // chance the rival recognises a song that is on its card
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let own = [];
+// phase: ready -> guess -> ready ... -> over. All songs in g are referred to by title.
+let g;
+
+const shuffle = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const findSong = (title) => own.find((s) => s.title === title) || TUNES.find((s) => s.title === title);
+
+function lines(n) {
+  const r = [...Array(n).keys()];
+  return [...r.map((y) => r.map((x) => y * n + x)), ...r.map((x) => r.map((y) => y * n + x)),
+    r.map((i) => i * (n + 1)), r.map((i) => (i + 1) * (n - 1))];
+}
+const winLine = (marks, n) => lines(n).find((l) => l.every((i) => marks[i]));
+
+function newGame() {
+  stopClip();
+  clearConfetti();
+  const n = +$("size").value, cells = n * n;
+  const builtIn = TUNES.map((s) => s.title);
+  const mine = shuffle(own.map((s) => s.title));
+  // Your own songs come first; classics fill any gaps so there are always tunes that aren't on the card.
+  const need = cells + 6;
+  const pool = mine.length >= need ? mine : [...mine, ...shuffle(builtIn.filter((t) => !mine.includes(t))).slice(0, Math.max(need - mine.length, 10))];
+  const deal = () => shuffle([...mine.slice(0, cells), ...shuffle(pool.filter((t) => !mine.slice(0, cells).includes(t)))].slice(0, cells));
+  g = { n, pool, card: deal(), marks: Array(cells).fill(false), rival: deal(), rmarks: Array(cells).fill(false),
+    queue: shuffle(pool), song: null, phase: "ready", heard: 0, bad: -1, voice: 0,
+    msg: "Press the record, then tap the title you hear.", dot: "Fill a row, column or diagonal before Dot does." };
+  buildCard();
+  update();
+}
+
+function buildCard() {
+  const c = $("card");
+  c.className = "n" + g.n;
+  c.style.gridTemplateColumns = $("mini").style.gridTemplateColumns = `repeat(${g.n},minmax(0,1fr))`;
+  c.replaceChildren(...g.card.map((title, i) => {
+    const b = document.createElement("button");
+    b.textContent = title;
+    b.onclick = () => answer(i);
+    return b;
+  }));
+  $("mini").replaceChildren(...g.rival.map(() => document.createElement("i")));
+}
+
+function update() {
+  const over = g.phase === "over", guess = g.phase === "guess";
+  const mine = winLine(g.marks, g.n), theirs = !mine && winLine(g.rmarks, g.n);
+  [...$("card").children].forEach((b, i) => {
+    b.className = mine && mine.includes(i) ? "win" : g.marks[i] ? "hit" : g.bad === i ? "bad" : "";
+    b.disabled = over || g.marks[i];
+    b.setAttribute("aria-label", g.card[i] + (g.marks[i] ? ", marked" : ""));
+  });
+  [...$("mini").children].forEach((c, i) => {
+    c.className = theirs && theirs.includes(i) ? "win" : g.rmarks[i] ? "hit" : "";
+  });
+  $("status").textContent = g.msg;
+  $("dot").textContent = g.dot;
+  $("none").disabled = !guess;
+  $("none").hidden = over;
+  $("again").hidden = !over;
+  $("play").disabled = over;
+  $("plabel").textContent = over ? "The end" : guess ? "Replay" : g.heard ? "Next" : "Play";
+}
+
+function pressPlay() {
+  if (g.phase === "over") return;
+  if (g.phase === "ready") {
+    // Once every song has been heard, bring back the ones still open on either card.
+    if (!g.queue.length) g.queue = shuffle(g.pool.filter((t) => !isMarked(t)));
+    g.song = g.queue.pop();
+    g.voice = Math.floor(Math.random() * VOICES.length);
+    g.heard++;
+    g.bad = -1;
+    g.phase = "guess";
+    g.msg = `Song ${g.heard}: what is it?`;
+    update();
+  }
+  playClip(findSong(g.song));
+}
+function isMarked(t) {
+  const a = g.card.indexOf(t), b = g.rival.indexOf(t);
+  return (a < 0 || g.marks[a]) && (b < 0 || g.rmarks[b]);
+}
+
+// i is the tapped square, or -1 for "Not on my card".
+function answer(i) {
+  if (g.phase !== "guess") {
+    if (g.phase === "ready") { g.msg = "Press the record to hear a song first."; update(); }
+    return;
+  }
+  stopClip();
+  const at = g.card.indexOf(g.song), open = at >= 0 && !g.marks[at];
+  if (i >= 0 && i === at) {
+    g.marks[i] = true;
+    g.msg = `Yes! “${g.song}”`;
+  } else if (i < 0 && !open) {
+    g.msg = `Right, that was “${g.song}”.`;
+  } else {
+    g.bad = i;
+    g.msg = open ? `Missed it! That was “${g.song}”. It may come round again.` : `Not quite. That was “${g.song}”.`;
+  }
+  const r = g.rival.indexOf(g.song);
+  if (r < 0 || g.rmarks[r]) g.dot = "Dot had nothing to mark that time.";
+  else if (Math.random() < RIVAL_SKILL) { g.rmarks[r] = true; g.dot = "Dot knew that one and marked a square."; }
+  else g.dot = "Dot had it, but didn't recognise it.";
+  g.phase = "ready";
+  if (winLine(g.marks, g.n)) {
+    g.phase = "over";
+    g.msg = `Bingo! You won in ${g.heard} songs.`;
+    g.dot = "Dot wants a rematch.";
+    confetti();
+  } else if (winLine(g.rmarks, g.n)) {
+    g.phase = "over";
+    g.msg = `That was “${g.song}”, and Dot has bingo!`;
+    g.dot = "Dot is doing a victory dance.";
+  }
+  update();
+}
+
+/* Sound */
+const VOICES = [["triangle", 0.5, 0.9], ["square", 0.13, 0.5], ["sawtooth", 0.13, 0.6], ["sine", 0.55, 1.4]];
+const STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+let ctx, out, player, clipId = 0, frame, timer;
+
+function freq(p) {
+  const midi = 12 * (+p.at(-1) + 1) + STEP[p[0]] + (p.includes("#") ? 1 : 0);
+  return 440 * 2 ** ((midi - 69) / 12);
+}
+function tone(type, f, t, len, vol) {
+  const o = ctx.createOscillator(), v = ctx.createGain();
+  o.type = type;
+  o.frequency.value = f;
+  v.gain.setValueAtTime(0, t);
+  v.gain.linearRampToValueAtTime(vol, t + 0.012);
+  v.gain.exponentialRampToValueAtTime(0.001, t + len);
+  o.connect(v).connect(out);
+  o.start(t);
+  o.stop(t + len);
+}
+
+async function playClip(song) {
+  stopClip();
+  const id = ++clipId, secs = +$("secs").value;
+  try {
+    if (song.url) {
+      player = new Audio(song.url);
+      // Resume from a spot inside the song, the same one on replay, rather than a quiet intro.
+      player.onloadedmetadata = () => {
+        const d = player && player.duration;
+        if (Number.isFinite(d) && d > secs) player.currentTime = (d - secs) * song.spot;
+      };
+      await player.play();
+      if (id !== clipId) return;
+    } else {
+      ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      await ctx.resume();
+      if (id !== clipId) return;
+      out = ctx.createGain();
+      out.connect(ctx.destination);
+      const [type, vol, ring] = VOICES[g.voice], beat = 60 / song.bpm, start = ctx.currentTime + 0.06;
+      const notes = song.notes.split(" ");
+      for (let i = 0, t = 0; t < secs; i++) {
+        const [p, b = 1] = notes[i % notes.length].split(":"), len = b * beat;
+        if (p !== "r") {
+          tone(type, freq(p), start + t, Math.max(len * 0.95, Math.min(ring, len * 1.6)), vol);
+          tone("sine", freq(p) / 2, start + t, len, 0.16);
+        }
+        t += len;
+        if (i % notes.length === notes.length - 1) t += beat;
+      }
+      out.gain.setValueAtTime(0.6, start + secs - 0.15);
+      out.gain.linearRampToValueAtTime(0, start + secs);
+      out.gain.value = 0.6;
+    }
+  } catch {
+    if (id !== clipId) return;
+    stopClip();
+    if (song.url) {
+      removeSong(song);
+      g.phase = "ready";
+      g.msg = `This browser can't play “${song.title}”. Press the record for another.`;
+    } else g.msg = "Sound is blocked here. Press the record to try again.";
+    update();
+    return;
+  }
+  $("deck").classList.add("on");
+  const t0 = performance.now();
+  const tick = () => {
+    $("fill").style.width = Math.min(100, (performance.now() - t0) / secs / 10) + "%";
+    frame = requestAnimationFrame(tick);
+  };
+  tick();
+  timer = setTimeout(stopClip, secs * 1000 + 60);
+}
+function stopClip() {
+  clipId++;
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  if (player) { player.pause(); player = null; }
+  if (out) { out.disconnect(); out = null; }
+  $("deck").classList.remove("on");
+  $("fill").style.width = "0";
+}
+
+/* Your own songs */
+function addSongs(files) {
+  let added = 0;
+  for (const f of files) {
+    const title = f.name.replace(/\.[^.]+$/, "").replace(/^\d{1,3}\s*[-._]\s*/, "").replace(/_/g, " ").trim() || f.name;
+    if (own.some((s) => s.title === title)) continue;
+    own.push({ title, url: URL.createObjectURL(f), spot: 0.15 + Math.random() * 0.5 });
+    added++;
+  }
+  if (added) { listSongs(); newGame(); }
+}
+// Takes a song out of play; a square holding it gets a classic tune instead.
+function removeSong(song) {
+  own = own.filter((s) => s !== song);
+  URL.revokeObjectURL(song.url);
+  g.pool = g.pool.filter((t) => t !== song.title);
+  g.queue = g.queue.filter((t) => t !== song.title);
+  for (const [c, m] of [[g.card, g.marks], [g.rival, g.rmarks]]) {
+    const i = c.indexOf(song.title);
+    if (i < 0) continue;
+    const spare = TUNES.find((s) => !g.pool.includes(s.title) && !g.card.includes(s.title) && !g.rival.includes(s.title))
+      || TUNES.find((s) => !c.includes(s.title));
+    c[i] = spare.title;
+    m[i] = false;
+    if (!g.pool.includes(spare.title)) { g.pool.push(spare.title); g.queue.unshift(spare.title); }
+  }
+  buildCard();
+  listSongs();
+}
+function listSongs() {
+  $("mine").replaceChildren(...own.map((s) => {
+    const b = document.createElement("button");
+    b.textContent = `Remove ${s.title}`;
+    b.onclick = () => { removeSong(s); newGame(); };
+    return b;
+  }));
+}
+
+/* Confetti */
+let bits = [], fall;
+function clearConfetti() {
+  cancelAnimationFrame(fall);
+  const c = $("confetti");
+  c.getContext("2d").clearRect(0, 0, c.width, c.height);
+}
+function confetti() {
+  if (calm.matches) return;
+  const c = $("confetti"), x = c.getContext("2d");
+  c.width = innerWidth;
+  c.height = innerHeight;
+  bits = Array.from({ length: 140 }, (_, i) => ({ x: Math.random() * c.width, y: -Math.random() * c.height * 0.6,
+    v: 3 + Math.random() * 4, a: Math.random() * 6, c: ["#d92f27", "#fff", "#33132f", "#ff8fa8"][i % 4] }));
+  const draw = () => {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const b of bits) {
+      b.y += b.v; b.a += 0.08;
+      x.fillStyle = b.c;
+      x.fillRect(b.x + Math.sin(b.a) * 14, b.y, 9, 5 + 5 * Math.abs(Math.cos(b.a)));
+    }
+    if (bits.some((b) => b.y < c.height)) fall = requestAnimationFrame(draw);
+  };
+  draw();
+}
+
+$("play").onclick = pressPlay;
+$("none").onclick = () => answer(-1);
+$("fresh").onclick = $("again").onclick = newGame;
+$("size").onchange = newGame;
+$("files").onchange = (e) => { addSongs(e.target.files); e.target.value = ""; };
+
+const hot = window.claude?.hot;
+hot?.snapshot(() => ({ g: own.length ? null : g, secs: $("secs").value, size: $("size").value }));
+const start = (d) => {
+  if (d?.secs) $("secs").value = d.secs;
+  if (d?.size) $("size").value = d.size;
+  if (d?.g?.pool.every(findSong)) { g = d.g; buildCard(); update(); } else newGame();
+};
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>

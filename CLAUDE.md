@@ -29,3 +29,10 @@ Single-file, straight-build architecture (`index.html`):
 - `render()` does a full rebuild of the board's DOM from `board` on every state change — no partial updates, no virtual DOM.
 - Player is always `X` and moves via click; computer is always `O` and moves automatically (random empty cell, ~300-500ms delay) via `computerMove()`/`setTimeout`.
 - Win/tie detection (`checkWinner()`, `isTie()`) and the win-line/confetti effects are plain functions, no framework.
+
+## Music bingo (`music-bingo.html`)
+
+A separate, self-contained game in the same single-file style. Open the file directly in a browser.
+
+- `TUNES` holds the built-in public-domain melodies as `pitch:beats` strings, played with Web Audio. Players can also add their own audio files, which stay in the browser.
+- Game state lives in one object, `g`; `update()` refreshes the page from it.
