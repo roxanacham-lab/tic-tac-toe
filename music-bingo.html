@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Music bingo</title>
-<meta name="claude:search" content="A music bingo game, like name that tune on a bingo card. Song titles fill the card; press the record to hear a few seconds of a tune, then tap its title and race a computer rival to a full line. Comes with 34 classic melodies and can use your own audio files. A Spotify night mode makes cards from a built-in list of 75 classic hits or pasted song titles for a group, with a timer while the host plays the music elsewhere. Yellow and red seventies record player look.">
+<meta name="claude:search" content="A music bingo game, like name that tune on a bingo card. Song titles fill the card; press the record to hear a few seconds of a tune, then tap its title and race a computer rival to a full line. Comes with 34 classic melodies and can use your own audio files. A Spotify night mode makes cards from a built-in list of 74 classic hits or pasted song titles for a group, with a timer while the host plays the music elsewhere. Yellow and red seventies record player look.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Shrikhand&display=swap">
 <style>
@@ -473,7 +473,6 @@ const PLAYLIST = [
   "Paint It, Black",
   "Bridge Over Troubled Water",
   "Don't Speak",
-  "Killing Me Softly With His Song",
   "Johnny B. Goode",
   "Have You Ever Seen The Rain",
   "(Sittin' On) the Dock of the Bay",
@@ -493,7 +492,7 @@ const PLAYLIST = [
   "Don't Go Breaking My Heart",
   "These Boots Are Made For Walkin'"
 ];
-const LIST_ID = "top-100-classics"; // change this with PLAYLIST, so devices holding an older built-in list move to the new one
+const LIST_ID = "bingo-parts-1-2"; // change this with PLAYLIST, so devices holding an older built-in list move to the new one
 // Saves made before LIST_ID existed: recognise the first built-in list by its length and opening song.
 const isFirstList = (titles) => titles.length === 51 && titles[0] === "I'm Gonna Be (500 Miles)";
 const FREE = "Free";
